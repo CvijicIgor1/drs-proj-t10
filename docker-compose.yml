@@ -1,0 +1,43 @@
+﻿services:
+  db:
+    image: postgres:16
+    env_file: .env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  engine:
+    build: ./engine
+    env_file: .env
+    depends_on:
+      - db
+      - redis
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./engine/uploads:/app/uploads
+
+  worker:
+    build: ./engine
+    command: python worker.py
+    env_file: .env
+    depends_on:
+      - db
+      - redis
+
+  client:
+    build: ./client
+    env_file: .env
+    depends_on:
+      - engine
+    ports:
+      - "5173:5173"
+
+volumes:
+  pgdata:

@@ -1,4 +1,4 @@
-# --- Python ---
+﻿# --- Python ---
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -31,7 +31,7 @@ engine/uploads/*
 engine/reports/*
 !engine/reports/.gitkeep
 
-# --- Baza / Docker  ---
+# --- Baza / Docker volumeni ---
 pgdata/
 mysql_data/
 redisdata/

@@ -1,0 +1,16 @@
+﻿Flask
+Flask-SQLAlchemy
+Flask-Migrate
+Flask-JWT-Extended
+Flask-SocketIO
+Flask-Cors
+Flask-Mail
+psycopg2-binary
+redis
+requests
+marshmallow
+bcrypt
+reportlab
+gunicorn
+eventlet
+python-dotenv
