@@ -15,7 +15,9 @@ cd engine
 python -m venv venv
 venv\Scripts\activate      # Linux/macOS: source venv/bin/activate
 pip install -r requirements.txt
-```# Running Engine tests
+```
+
+## Running Engine tests
 
 Engine tests require PostgreSQL; SQLite is intentionally not supported. Set
 `TEST_DATABASE_URL` to a dedicated PostgreSQL database whose name ends in
