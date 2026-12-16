@@ -14,3 +14,4 @@ reportlab
 gunicorn
 eventlet
 python-dotenv
+pytest
