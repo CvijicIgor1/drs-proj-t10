@@ -25,12 +25,6 @@ yarn-error.log*
 .env.*
 !.env.example
 
-# --- Uploadi i generisani fajlovi ---
-engine/uploads/*
-!engine/uploads/.gitkeep
-engine/reports/*
-!engine/reports/.gitkeep
-
 # --- Baza / Docker volumeni ---
 pgdata/
 mysql_data/

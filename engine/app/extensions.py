@@ -9,7 +9,7 @@ from flask_mail import Mail
 db = SQLAlchemy()
 migrate = Migrate()
 jwt = JWTManager()
-socketio = SocketIO()
+socketio = SocketIO(async_mode="gevent")
 mail = Mail()
 
 redis_client = redis.Redis.from_url(
