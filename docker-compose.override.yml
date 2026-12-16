@@ -1,0 +1,12 @@
+services:
+  engine:
+    command: python wsgi.py
+    volumes:
+      - ./engine:/app
+  worker:
+    volumes:
+      - ./engine:/app
+  client:
+    volumes:
+      - ./client:/app
+      - /app/node_modules
