@@ -5,9 +5,12 @@ from .config import Config
 from .extensions import db, migrate, jwt, socketio, mail
 
 
-def create_app():
+def create_app(overrides=None):
     app = Flask(__name__)
     app.config.from_object(Config)
+
+    if overrides is not None:
+        app.config.update(overrides)
 
     CORS(app, origins=[app.config["CLIENT_URL"]])
 
