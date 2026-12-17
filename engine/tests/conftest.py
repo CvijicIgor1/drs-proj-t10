@@ -63,6 +63,8 @@ def app():
     _ensure_test_database(test_database_url)
 
     application = create_app({
+        "SECRET_KEY": "test-secret",
+        "JWT_SECRET_KEY": "test-jwt-secret",
         "TESTING": True,
         "SQLALCHEMY_DATABASE_URI": test_database_url.render_as_string(hide_password=False),
     })
