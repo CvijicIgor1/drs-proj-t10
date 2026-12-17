@@ -10,6 +10,21 @@ from app.extensions import db
 from tests.models import RepositoryItem
 
 
+@pytest.fixture
+def web_app():
+    return create_app({
+        "SECRET_KEY": "web-test-secret",
+        "JWT_SECRET_KEY": "web-test-jwt-secret",
+        "TESTING": True,
+        "PROPAGATE_EXCEPTIONS": False,
+        "SQLALCHEMY_DATABASE_URI": (
+            "postgresql+psycopg2://test:test@localhost/web_tests_test"
+        ),
+        "CLIENT_URL": "http://localhost:5173, https://example.test",
+        "REDIS_URL": "redis://localhost:6379/0",
+    })
+
+
 def _database_identity(url):
     return (
         url.get_backend_name(),
