@@ -1,9 +1,12 @@
-﻿from flask import Flask, jsonify
+﻿from flask import Flask
 from flask_cors import CORS
 
 from .config import Config
 from .extensions import db, migrate, jwt, socketio, mail
 
+from .routes import register_blueprints
+
+from .utils.errors import register_error_handlers
 
 def create_app(overrides=None):
     app = Flask(__name__)
@@ -24,12 +27,10 @@ def create_app(overrides=None):
         message_queue=app.config["REDIS_URL"],
     )
 
-    @app.get("/api/health")
-    def health():
-        return jsonify(status="ok")
+    # Ovde se poziva funkcija za registrovanje blueprint-ova:
+    register_blueprints(app)
 
-    # Ovde registrujes blueprint-ove:
-    # from .routes.auth import auth_bp
-    # app.register_blueprint(auth_bp, url_prefix="/api/auth")
+    #registracija error handler-a
+    register_error_handlers(app)
 
     return app
