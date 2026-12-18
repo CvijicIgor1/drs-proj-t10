@@ -3,6 +3,7 @@ from decimal import Decimal
 from itertools import count
 
 from app.models import Massif, Trail, TrailStep
+from app.models import Comment, Rating, Favorite, Follow
 from app.models.users import Gender, RoleRequest, User
 from tests.models import RepositoryItem
 
@@ -69,3 +70,21 @@ def make_trail(author, massif, steps=None, **overrides):
     for i, title in enumerate(steps, start=1):
         trail.steps.append(TrailStep(position=i, title=title, description=f"Opis deonice {i}"))
     return trail
+
+# --- Paket D: ocene, omiljene, praćenje, komentari ---
+def make_rating(user, trail, value=4):
+    return Rating(user=user, trail=trail, value=value)
+
+
+def make_favorite(user, trail):
+    return Favorite(user=user, trail=trail)
+
+
+def make_follow(user, trail):
+    return Follow(user=user, trail=trail)
+
+
+def make_comment(user, trail, **overrides):
+    data = dict(user=user, trail=trail, title="Odlična staza", body="Lepo obeležena.")
+    data.update(overrides)
+    return Comment(**data)
