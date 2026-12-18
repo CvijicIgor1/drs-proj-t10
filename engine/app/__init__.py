@@ -1,9 +1,12 @@
-﻿from flask import Flask, jsonify
+﻿from flask import Flask
 from flask_cors import CORS
 
 from .config import Config
 from .extensions import db, migrate, jwt, socketio, mail
 
+from .routes import register_blueprints
+
+from .utils.errors import register_error_handlers
 
 def create_app(overrides=None):
     app = Flask(__name__)
@@ -12,7 +15,20 @@ def create_app(overrides=None):
     if overrides is not None:
         app.config.update(overrides)
 
-    CORS(app, origins=[app.config["CLIENT_URL"]])
+    for key in ("SECRET_KEY", "JWT_SECRET_KEY"):
+        value = app.config.get(key)
+        if not isinstance(value, str) or not value.strip():
+            raise RuntimeError(f"{key} nije podešen")
+
+    client_origins = [
+        origin.strip()
+        for origin in app.config["CLIENT_URL"].split(",")
+        if origin.strip()
+    ]
+    if not client_origins or "*" in client_origins:
+        raise RuntimeError("CLIENT_URL mora sadržati dozvoljene adrese klijenata")
+
+    CORS(app, origins=client_origins)
 
     db.init_app(app)
     migrate.init_app(app, db)
@@ -20,16 +36,14 @@ def create_app(overrides=None):
     mail.init_app(app)
     socketio.init_app(
         app,
-        cors_allowed_origins=app.config["CLIENT_URL"],
+        cors_allowed_origins=client_origins,
         message_queue=app.config["REDIS_URL"],
     )
 
-    @app.get("/api/health")
-    def health():
-        return jsonify(status="ok")
+    # Ovde se poziva funkcija za registrovanje blueprint-ova:
+    register_blueprints(app)
 
-    # Ovde registrujes blueprint-ove:
-    # from .routes.auth import auth_bp
-    # app.register_blueprint(auth_bp, url_prefix="/api/auth")
+    #registracija error handler-a
+    register_error_handlers(app)
 
     return app
