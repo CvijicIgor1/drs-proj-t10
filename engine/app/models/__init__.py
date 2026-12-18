@@ -2,3 +2,4 @@
 from .users import Gender, Role, RoleRequest, RoleRequestStatus, User
 from .massif import Massif
 from .trail import Trail, TrailStep
+from .interactions import Comment, Favorite, Follow, Rating
