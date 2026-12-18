@@ -130,7 +130,8 @@ procesa testiranja istovremeno nad istom testnom bazom.
   (Početna migracija se pravi u #43; do tada je `migrations/` prazan.)
 - Konfiguracija ide kroz `Config` u `config.py` i promenljive iz `.env`;
   novu promenljivu dodaj i u `.env.example`. `create_app()` odbija start bez
-  `SECRET_KEY`, `JWT_SECRET_KEY` i ispravnog `CLIENT_URL`.
+  `SECRET_KEY`, `JWT_SECRET_KEY` i ispravnog `CLIENT_URL`. `CLIENT_URL` može
+  biti jedna adresa ili više njih odvojenih zarezom; `*` nije dozvoljen.
 - WebSocket: Flask-SocketIO sa `gevent`, Redis kao message queue između
   procesa. Pozadinski poslovi: RQ. Provera nevremena: `multiprocessing.Pool`.
   Slike: Cloudinary, u kontejneru se ništa ne čuva.
@@ -150,7 +151,9 @@ procesa testiranja istovremeno nad istom testnom bazom.
 ## Pravila za klijent
 
 - Klijent koristi relativne adrese ka API-ju; Vite (u razvoju) odnosno nginx
-  prosleđuju zahteve Engine-u. (Proxy u `vite.config.js` još nije podešen.)
+  prosleđuju zahteve Engine-u. (Proxy u `vite.config.js` još nije podešen;
+  `ENGINE_URL` iz `.env` je predviđen kao njegov cilj. `VITE_API_URL` iz
+  `.env.example` se trenutno nigde ne koristi u kodu.)
 - Prati ESLint konfiguraciju (`eslint.config.js`), uključujući pravila za hooks.
 
 ## Git i pull request-ovi

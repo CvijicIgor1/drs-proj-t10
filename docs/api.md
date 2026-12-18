@@ -4,6 +4,32 @@ Engine API koristi JSON za zahteve i odgovore. Trenutno je registrovana ruta
 `GET /api/health`; ostala poglavlja opisuju zajedničke pomoćne funkcije za
 rute koje primaju podatke, vraćaju liste ili prihvataju slike.
 
+## Rute
+
+### `GET /api/health`
+
+Proverava da li su baza i Redis dostupni. Ne traži prijavu. Koristi je i
+Docker healthcheck Engine kontejnera.
+
+Sve u redu, HTTP `200`:
+
+```json
+{ "status": "ok" }
+```
+
+Neki servis nije dostupan, HTTP `503`. U `fields` su navedeni samo servisi koji
+ne rade (`database`, `redis`). Detalji greške se ne vraćaju klijentu.
+
+```json
+{
+  "error": {
+    "code": "service_unavailable",
+    "message": "Neki servisi nisu dostupni.",
+    "fields": { "redis": "Nije dostupan." }
+  }
+}
+```
+
 ## Greške
 
 Greške imaju isti JSON oblik:
@@ -22,7 +48,9 @@ Greške imaju isti JSON oblik:
 
 `code` je stabilna mašinski čitljiva oznaka, `message` je opšti opis, a
 `fields` sadrži greške po poljima kada su dostupne. Za HTTP greške bez grešaka
-po poljima, `fields` je prazan objekat. Neočekivane greške se beleže na serveru,
+po poljima, `fields` je prazan objekat. Više poruka za isto polje spaja se u
+jedan string, a greške u ugnježdenim objektima i listama (npr. deonice staze)
+zadržavaju isti ugnježden oblik. Neočekivane greške se beleže na serveru,
 a klijentu se vraća samo generička poruka.
 
 | HTTP status | `code` | `message` |
@@ -38,6 +66,7 @@ a klijentu se vraća samo generička poruka.
 | 422 | `validation_error` | `Podaci nisu ispravni.` |
 | 429 | `too_many_requests` | `Previše zahteva.` |
 | 500 | `internal_error` | `Došlo je do greške na serveru.` |
+| 503 | `service_unavailable` | `Neki servisi nisu dostupni.` (samo `/api/health`) |
 
 Greške validacije vraćaju HTTP `422`; neispravan JSON ili nedostajući/neispravan
 `data` deo multipart zahteva vraća `400`. Nepodržan tip tela vraća `415`.
