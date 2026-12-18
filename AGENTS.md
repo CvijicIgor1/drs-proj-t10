@@ -159,6 +159,9 @@ procesa testiranja istovremeno nad istom testnom bazom.
   broj issue-a.
 - Commit poruka: kratko, na srpskom, sa brojem issue-a, npr.
   `[03.3] Modeli Massif, Trail i TrailStep (#40)`.
+- AI agenti se **ne dodaju kao koautori**: bez `Co-Authored-By` reda za
+  agenta (Claude, Codex, Copilot...) u commit porukama. Autor commita je član
+  tima koji ga šalje.
 - Opis PR-a sadrži `Closes #broj`; ako issue ima više PR-ova, `Closes` ide
   samo u poslednji, a u ostale `Refs #broj`.
 - Svaki PR pregleda bar još jedan član tima, prema acceptance criteria iz issue-a.
