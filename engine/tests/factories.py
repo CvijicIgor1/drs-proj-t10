@@ -76,12 +76,12 @@ def make_rating(user, trail, value=4):
     return Rating(user=user, trail=trail, value=value)
 
 
-def make_favorite(user, trail):
-    return Favorite(user=user, trail=trail)
+def make_favorite(user, trail, **overrides):
+    return Favorite(user=user, trail=trail, **overrides)
 
 
-def make_follow(user, trail):
-    return Follow(user=user, trail=trail)
+def make_follow(user, trail, **overrides):
+    return Follow(user=user, trail=trail, **overrides)
 
 
 def make_comment(user, trail, **overrides):
