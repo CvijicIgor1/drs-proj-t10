@@ -22,10 +22,21 @@ def register_error_handlers(app):
             error.code, ("http_error", "Zahtev nije uspeo.")
         )
 
+        
+        # Centralni handler uvek vraca fiksnu poruku po statusu, pa 401 „pogresan imejl ili lozinka“ i 429 sa retry_after ne bi mogli da prodju
+        
+        details = error.description if isinstance(error.description, dict) else {}
+        error_body = {
+            "code": code,
+            "message": details.get("message", message),
+            "fields": details.get("fields", {}),
+        }
+
         response = error.get_response()
-        response.data = current_app.json.dumps({
-            "error": {"code": code, "message": message, "fields": {}}
-        })
+        if "retry_after" in details:
+            error_body["retry_after"] = details["retry_after"]
+            response.headers["Retry-After"] = str(details["retry_after"])
+        response.data = current_app.json.dumps({"error": error_body})
         response.content_type = "application/json"
         return response
 

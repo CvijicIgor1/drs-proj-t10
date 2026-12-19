@@ -1,8 +1,9 @@
 # API
 
-Engine API koristi JSON za zahteve i odgovore. Trenutno je registrovana ruta
-`GET /api/health`; ostala poglavlja opisuju zajedničke pomoćne funkcije za
-rute koje primaju podatke, vraćaju liste ili prihvataju slike.
+Engine API koristi JSON za zahteve i odgovore. Rute koje traže prijavu primaju
+zaglavlje `Authorization: Bearer <access_token>`. Ostala poglavlja opisuju
+zajedničke pomoćne funkcije za rute koje primaju podatke, vraćaju liste ili
+prihvataju slike.
 
 ## Rute
 
@@ -29,6 +30,99 @@ ne rade (`database`, `redis`). Detalji greške se ne vraćaju klijentu.
   }
 }
 ```
+
+### `POST /api/auth/register`
+
+Pravi nalog. Ne traži prijavu. Nova uloga je uvek `planinar`; polje `role` iz
+zahteva se ignoriše.
+
+```json
+{
+  "first_name": "Ana",
+  "last_name": "Anić",
+  "email": "ana@example.com",
+  "birth_date": "1995-05-17",
+  "gender": "zenski",
+  "country": "Srbija",
+  "street": "Bulevar",
+  "street_number": "12a",
+  "password": "Lozinka123"
+}
+```
+
+`gender` može biti `muski`, `zenski` ili `drugo`. Lozinka ima najmanje 8
+karaktera i najviše 72 bajta (slova sa dijakriticima zauzimaju po dva).
+Imejl se čuva malim slovima.
+
+Uspeh, HTTP `201`: korisnik, bez lozinke.
+
+```json
+{
+  "id": 1,
+  "first_name": "Ana",
+  "last_name": "Anić",
+  "email": "ana@example.com",
+  "birth_date": "1995-05-17",
+  "gender": "zenski",
+  "country": "Srbija",
+  "street": "Bulevar",
+  "street_number": "12a",
+  "role": "planinar",
+  "image_url": null,
+  "created_at": "2026-12-20T09:30:00+00:00"
+}
+```
+
+Greške: `422` za neispravna polja, `409` ako imejl već postoji.
+
+### `POST /api/auth/login`
+
+Prijava. Ne traži prijavu.
+
+```json
+{ "email": "ana@example.com", "password": "Lozinka123" }
+```
+
+Uspeh, HTTP `200`:
+
+```json
+{
+  "access_token": "<jwt>",
+  "user": { "id": 1, "email": "ana@example.com", "role": "planinar" }
+}
+```
+
+Pogrešna lozinka i nepostojeći imejl vraćaju isti odgovor, HTTP `401`, da se ne
+bi otkrivalo ko ima nalog. Ovaj `401` znači pogrešne podatke, a ne istekao token.
+
+Posle tri neuspešna pokušaja prijava je blokirana 15 minuta (i sa ispravnom
+lozinkom). Treći neuspeh i svaki pokušaj u toku blokade vraćaju HTTP `429`, sa
+preostalim vremenom u sekundama u `retry_after` i u zaglavlju `Retry-After`:
+
+```json
+{
+  "error": {
+    "code": "too_many_requests",
+    "message": "Previše neuspešnih pokušaja prijave. Pokušajte ponovo kasnije.",
+    "fields": {},
+    "retry_after": 900
+  }
+}
+```
+
+Uspešna prijava briše brojač neuspeha.
+
+### `POST /api/auth/logout`
+
+Traži prijavu. Stavlja token na crnu listu do njegovog isteka. HTTP `204`, bez
+tela. Posle toga isti token vraća `401`.
+
+### `GET /api/users/me`
+
+Traži prijavu. Vraća prijavljenog korisnika, istog oblika kao `register`.
+Bez tokena, sa isteklim ili odjavljenim tokenom ili tokenom obrisanog korisnika
+vraća `401` sa kodom `unauthorized`. Uloga se čita iz baze, ne iz tokena, pa
+odobrena uloga važi odmah.
 
 ## Greške
 
@@ -64,9 +158,12 @@ a klijentu se vraća samo generička poruka.
 | 413 | `payload_too_large` | `Fajl je prevelik.` |
 | 415 | `http_error` | `Zahtev nije uspeo.` |
 | 422 | `validation_error` | `Podaci nisu ispravni.` |
-| 429 | `too_many_requests` | `Previše zahteva.` |
+| 429 | `too_many_requests` | `Previše zahteva.` (uz `retry_after` u sekundama) |
 | 500 | `internal_error` | `Došlo je do greške na serveru.` |
 | 503 | `service_unavailable` | `Neki servisi nisu dostupni.` (samo `/api/health`) |
+
+Rute mogu da zamene `message` i `fields` i da dodaju `retry_after` kroz
+`abort(status, description={...})`.
 
 Greške validacije vraćaju HTTP `422`; neispravan JSON ili nedostajući/neispravan
 `data` deo multipart zahteva vraća `400`. Nepodržan tip tela vraća `415`.

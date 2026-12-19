@@ -1,6 +1,7 @@
 ﻿from flask import Flask
 from flask_cors import CORS
-
+from .cli import create_admin
+from .utils.auth import register_jwt_callbacks
 from .config import Config
 from .extensions import db, migrate, jwt, socketio, mail
 
@@ -33,6 +34,7 @@ def create_app(overrides=None):
     db.init_app(app)
     migrate.init_app(app, db)
     jwt.init_app(app)
+    register_jwt_callbacks()  
     mail.init_app(app)
     socketio.init_app(
         app,
@@ -45,5 +47,7 @@ def create_app(overrides=None):
 
     #registracija error handler-a
     register_error_handlers(app)
+
+    app.cli.add_command(create_admin) 
 
     return app
