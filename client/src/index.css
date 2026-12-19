@@ -1,111 +1,128 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/figtree';
+@import './styles/shadcn.css';
+@import './styles/animations.css';
+
+/* Sajt ima samo svetlu temu. Bez ovoga bi `dark:` klase iz shadcn komponenti
+   pratile podešavanje računara. */
+@custom-variant dark (&:is(.dark *));
+
+/* Boje iz dogovorenog dizajna. Komponente koriste nazive (bg-primary,
+   text-muted-foreground), ne heksadecimalne vrednosti. */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #1b2b2a;
+  --card: #ffffff;
+  --card-foreground: #1b2b2a;
+  --popover: #ffffff;
+  --popover-foreground: #1b2b2a;
+  --primary: #1c6a50;
+  --primary-dark: #12483a;
+  --primary-foreground: #ffffff;
+  --secondary: #e3eeea;
+  --secondary-foreground: #12483a;
+  --muted: #eaf3ef;
+  --muted-foreground: #566563;
+  --accent: #f5be4b;
+  --accent-foreground: #1b2b2a;
+  --destructive: #b4501c;
+  --destructive-dark: #7c3510;
+  --destructive-soft: #fce9dd;
+  --border: #dce5e2;
+  --input: #82928e;
+  --ring: #f5be4b;
+  --radius: 0.75rem;
+}
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+@theme inline {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-dark: var(--primary-dark);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-dark: var(--destructive-dark);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.35);
+  --radius-2xl: calc(var(--radius) * 1.7);
+}
+
+@theme {
+  /* Podloga i zatamnjenje fotografije šume. */
+  --color-forest: #16301f;
+  --color-scrim: #081c12;
+  --color-sun: #fff6c4;
+  --color-mist: #f0fae2;
+
+  /* Tipovi staza, nazivi prate enum TrailType: bg-kruzna text-kruzna-ink.
+     `ostalo` koristi secondary. */
+  --color-uspon-na-vrh: #d6eaf5;
+  --color-uspon-na-vrh-ink: #134f6b;
+  --color-grebenska: #e6e0f5;
+  --color-grebenska-ink: #4b3a86;
+  --color-uz-reku: #cdefea;
+  --color-uz-reku-ink: #0e544d;
+  --color-kruzna: #fcebc0;
+  --color-kruzna-ink: #664400;
+  --color-jednosmerna: #fce0cf;
+  --color-jednosmerna-ink: #7c3510;
+  --color-star: #c98410;
+
+  --shadow-lift: 0 8px 18px rgb(18 72 58 / 18%);
+  --shadow-float: 0 18px 40px rgb(18 72 58 / 22%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply min-w-80 bg-background font-sans text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply leading-tight font-extrabold tracking-tight text-balance wrap-break-word;
+  }
+
+  h1 {
+    @apply text-3xl sm:text-4xl;
+  }
+
+  h2 {
+    @apply text-2xl sm:text-3xl;
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    @apply outline-3 outline-offset-2 outline-ring;
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
-body {
-  margin: 0;
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+/* Sadržaj u istoj širini na svim stranicama. */
+@utility page-width {
+  @apply mx-auto w-full max-w-310 px-4 sm:px-6;
 }

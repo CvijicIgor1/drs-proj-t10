@@ -1,0 +1,82 @@
+/* Animacije scene na početnoj i prelazi. Koriste se kao animate-<naziv>. */
+@theme {
+  --animate-dawn: dawn 2.2s cubic-bezier(0.3, 0.6, 0.2, 1) backwards;
+  --animate-draw: draw 2.8s 0.7s cubic-bezier(0.5, 0, 0.3, 1) backwards;
+  --animate-flag: pop 0.45s 3.3s cubic-bezier(0.3, 1.35, 0.5, 1) backwards;
+  --animate-wave: wave 2.6s ease-in-out infinite alternate;
+  --animate-glow: glow 6s ease-in-out infinite alternate;
+  --animate-drift: drift 16s ease-in-out infinite alternate;
+  --animate-rise: rise 0.7s backwards;
+  --animate-ring: ring 0.5s;
+
+  /* Šuma svane iz tame. */
+  @keyframes dawn {
+    from {
+      filter: brightness(0.35) saturate(0.6);
+    }
+  }
+  /* Staza se iscrtava duž puta. */
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0);
+    }
+  }
+  @keyframes wave {
+    from {
+      transform: skewY(-3deg);
+    }
+    to {
+      transform: skewY(5deg) scaleX(0.93);
+    }
+  }
+  /* Sunčevi zraci i magla. */
+  @keyframes glow {
+    from {
+      opacity: 0.35;
+    }
+  }
+  @keyframes drift {
+    to {
+      transform: translateX(9%);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+  }
+  @keyframes ring {
+    25% {
+      transform: rotate(14deg);
+    }
+    60% {
+      transform: rotate(-10deg);
+    }
+  }
+}
+
+/* Prelaz između stranica (viewTransition na linkovima). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.22s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

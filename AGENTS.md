@@ -56,7 +56,15 @@ poruku da prognoza nije dostupna.
 ## Struktura
 
 ```
-client/   React 19 + Vite, axios, react-router-dom, socket.io-client (JavaScript, bez TypeScript-a)
+client/   React 19 + Vite, Tailwind CSS i shadcn/ui (JavaScript, bez TypeScript-a)
+  src/
+    api/           axios instanca (client.js), oblik greške (errors.js), token i pozivi
+    components/    zajedničke komponente; components/ui/ su shadcn komponente
+    features/      delovi jedne oblasti (npr. features/home)
+    pages/         po jedna komponenta za svaku rutu
+    context/ hooks/ utils/   context/ se pravi kad zatreba (#6)
+    styles/        animacije i pomoćni shadcn CSS; boje su u index.css
+    router.jsx     sve rute
 engine/   Flask API (Python 3.12)
   app/
     models/        SQLAlchemy modeli; svaki novi model se uvozi u models/__init__.py
@@ -151,9 +159,22 @@ procesa testiranja istovremeno nad istom testnom bazom.
 ## Pravila za klijent
 
 - Klijent koristi relativne adrese ka API-ju; Vite (u razvoju) odnosno nginx
-  prosleđuju zahteve Engine-u. (Proxy u `vite.config.js` još nije podešen;
-  `ENGINE_URL` iz `.env` je predviđen kao njegov cilj. `VITE_API_URL` iz
-  `.env.example` se trenutno nigde ne koristi u kodu.)
+  prosleđuju zahteve Engine-u. Cilj Vite proxy-ja je `ENGINE_URL`, a
+  `VITE_API_URL` ostaje prazan.
+- Svi REST pozivi idu kroz `src/api/client.js`. Greška je uvek `ApiError` sa
+  `code`, `message`, `fields`, `status` i `retryAfter`; prikazuje je
+  `ErrorMessage`.
+- Stilovi su Tailwind klase. Boje se koriste po nazivu iz `src/index.css`
+  (`bg-primary`, `bg-kruzna`), ne kao heksadecimalne vrednosti. Sajt ima samo
+  svetlu temu, a crvena se ne koristi (greške su `destructive`).
+- Pre nove komponente pogledaj `components/` i primere na
+  `/razvoj/komponente` (samo u razvoju). Nova shadcn komponenta:
+  `npx shadcn@latest add <naziv>`, pa je prilagodi postojećima.
+- Forme: `react-hook-form` + `zod`, sa `TextField`, `SelectField` i
+  `ImagePicker`. Poruke: `toast` iz `sonner`.
+- Animacije su CSS (`src/styles/animations.css`), bez dodatne biblioteke.
+- Novi npm paket: posle izmene `package.json` pokreni
+  `docker compose up --build -V`, jer je `node_modules` u posebnom volumenu.
 - Prati ESLint konfiguraciju (`eslint.config.js`), uključujući pravila za hooks.
 
 ## Git i pull request-ovi
