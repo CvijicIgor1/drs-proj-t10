@@ -49,7 +49,7 @@
     build: ./client
     environment:
       ENGINE_URL: ${ENGINE_URL}
-      VITE_API_URL: ${VITE_API_URL}
+      VITE_API_URL: ${VITE_API_URL:-}
     depends_on:
       engine: { condition: service_healthy }
     ports:

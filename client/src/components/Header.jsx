@@ -1,0 +1,110 @@
+import { cn } from 'cn'
+import { Bell, Menu, X } from 'lucide-react'
+import { useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import { Logo } from './Logo'
+
+const MAIN_LINKS = [
+  { to: '/staze', label: 'Staze', end: true },
+  { to: '/moje-staze', label: 'Moje staze' },
+  { to: '/dnevnik', label: 'Dnevnik' },
+  { to: '/staze/nova', label: 'Dodaj stazu' },
+]
+
+const MOBILE_LINKS = [
+  ...MAIN_LINKS,
+  { to: '/profil', label: 'Moj profil' },
+  { to: '/prijava', label: 'Prijava' },
+  { to: '/registracija', label: 'Registracija' },
+]
+
+const linkClass = ({ isActive }) =>
+  cn(
+    'flex min-h-11 items-center border-b-3 border-transparent font-semibold transition-colors hover:border-accent/60',
+    isActive && 'border-accent font-extrabold',
+  )
+
+const mobileLinkClass = ({ isActive }) =>
+  cn('flex min-h-12 items-center font-semibold', isActive && 'font-extrabold text-primary')
+
+/** `overlay` postavlja zaglavlje preko fotografije na početnoj. */
+export function Header({ overlay = false }) {
+  const { key } = useLocation()
+  // Meni pamti na kojoj je adresi otvoren, pa se sam zatvara posle navigacije.
+  const [openedAt, setOpenedAt] = useState(null)
+  const menuOpen = openedAt === key
+
+  return (
+    <header
+      className={cn('relative z-10', overlay && 'absolute inset-x-0 top-0 text-white')}
+      onKeyDown={(event) => event.key === 'Escape' && setOpenedAt(null)}
+    >
+      <div className="page-width flex min-h-18 items-center justify-between gap-4">
+        <Link
+          to="/"
+          viewTransition
+          className="flex min-h-11 items-center gap-2.5 text-lg leading-tight font-extrabold"
+        >
+          <span className={cn(!overlay && 'text-primary')}>
+            <Logo />
+          </span>
+          Planinarske staze
+        </Link>
+
+        <nav aria-label="Glavna navigacija" className="hidden gap-7 lg:flex">
+          {MAIN_LINKS.map(({ label, ...link }) => (
+            <NavLink key={link.to} {...link} viewTransition className={linkClass}>
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className={cn(
+              'group bg-muted text-foreground',
+              overlay && 'bg-white hover:bg-white hover:text-primary',
+            )}
+          >
+            <NavLink to="/obavestenja" viewTransition aria-label="Obaveštenja">
+              <Bell aria-hidden="true" className="group-hover:animate-ring" />
+            </NavLink>
+          </Button>
+          <Button asChild className="hidden lg:inline-flex">
+            <Link to="/prijava" viewTransition>
+              Prijavi se
+            </Link>
+          </Button>
+          <Button
+            size="icon"
+            className="lg:hidden"
+            aria-label="Meni"
+            aria-expanded={menuOpen}
+            aria-controls="mobilni-meni"
+            onClick={() => setOpenedAt(menuOpen ? null : key)}
+          >
+            {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          </Button>
+        </div>
+      </div>
+
+      {menuOpen && (
+        <nav
+          id="mobilni-meni"
+          aria-label="Glavna navigacija"
+          className="absolute inset-x-3 top-17 grid animate-in rounded-2xl bg-background px-6 py-2.5 text-foreground shadow-float duration-200 fade-in slide-in-from-top-3 lg:hidden"
+        >
+          {MOBILE_LINKS.map(({ label, ...link }) => (
+            <NavLink key={link.to} {...link} viewTransition className={mobileLinkClass}>
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+      )}
+    </header>
+  )
+}
