@@ -1,7 +1,9 @@
 # Klijent
 
 React 19 + Vite, Tailwind CSS i shadcn/ui. Pravila i struktura foldera su u
-[AGENTS.md](../AGENTS.md), a opis API-ja u [docs/api.md](../docs/api.md).
+[AGENTS.md](../AGENTS.md), dogovoren izgled u
+[docs/dizajn.md](../docs/dizajn.md), a opis API-ja u
+[docs/api.md](../docs/api.md).
 
 ## Pokretanje
 

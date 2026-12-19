@@ -80,6 +80,7 @@ engine/   Flask API (Python 3.12)
   wsgi.py, worker.py
 scripts/seed.py    punjenje baze probnim podacima
 docs/api.md        opis API-ja (greške, paginacija, slanje slike)
+docs/dizajn.md     dogovoren izgled klijenta, slike su u docs/dizajn/
 docs/specifikacija.pdf  zvanična specifikacija zadatka
 ```
 
@@ -158,6 +159,9 @@ procesa testiranja istovremeno nad istom testnom bazom.
 
 ## Pravila za klijent
 
+- **Pre rada na izgledu pročitaj `docs/dizajn.md`** i pogledaj slike u
+  `docs/dizajn/`: dogovorene boje, kartica staze, rasporedi stranica i
+  animacije. Ne uvodi nov izgled bez dogovora sa timom.
 - Klijent koristi relativne adrese ka API-ju; Vite (u razvoju) odnosno nginx
   prosleđuju zahteve Engine-u. Cilj Vite proxy-ja je `ENGINE_URL`, a
   `VITE_API_URL` ostaje prazan.
