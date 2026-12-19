@@ -28,3 +28,6 @@ redis_client = redis.Redis.from_url(
     decode_responses=True,
 )
 
+# RQ serializes jobs as bytes, so this connection must keep responses undecoded.
+rq_redis = redis.Redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"))
+

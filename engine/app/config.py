@@ -25,5 +25,7 @@ class Config:
     MAIL_PASSWORD = os.getenv("MAIL_PASSWORD")
     MAIL_DEFAULT_SENDER = os.getenv("MAIL_DEFAULT_SENDER")
 
+    RQ_QUEUES = ("emails", "reports")
+
     WEATHER_API_URL = os.getenv("WEATHER_API_URL", "https://api.open-meteo.com/v1/forecast")
     STORM_WIND_THRESHOLD_KMH = int(os.getenv("STORM_WIND_THRESHOLD_KMH", "60"))
