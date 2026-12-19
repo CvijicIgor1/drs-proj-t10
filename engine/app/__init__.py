@@ -5,6 +5,7 @@ from .utils.auth import register_jwt_callbacks
 from .config import Config
 from .extensions import db, migrate, jwt, socketio, mail
 
+from . import models  # noqa: F401  (migracija vidi samo uvezene modele)
 from .routes import register_blueprints
 
 from .utils.errors import register_error_handlers

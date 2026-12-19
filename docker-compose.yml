@@ -41,6 +41,7 @@
     command: python worker.py
     env_file: .env
     depends_on:
+      engine: { condition: service_healthy }
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
 
