@@ -127,7 +127,7 @@ procesa testiranja istovremeno nad istom testnom bazom.
   (`strip().lower()`). Lozinke se heširaju bcrypt-om (`User.set_password`).
 - Novi model: dodaj ga u `models/__init__.py`, napravi migraciju
   (`flask db migrate`), pregledaj generisani fajl i dodaj testove.
-  (Početna migracija se pravi u #43; do tada je `migrations/` prazan.)
+  Pravila za migracije su u `docs/baza.md`.
 - Konfiguracija ide kroz `Config` u `config.py` i promenljive iz `.env`;
   novu promenljivu dodaj i u `.env.example`. `create_app()` odbija start bez
   `SECRET_KEY`, `JWT_SECRET_KEY` i ispravnog `CLIENT_URL`. `CLIENT_URL` može

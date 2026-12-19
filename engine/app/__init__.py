@@ -4,6 +4,7 @@ from flask_cors import CORS
 from .config import Config
 from .extensions import db, migrate, jwt, socketio, mail
 
+from . import models  # noqa: F401  (migracija vidi samo uvezene modele)
 from .routes import register_blueprints
 
 from .utils.errors import register_error_handlers
