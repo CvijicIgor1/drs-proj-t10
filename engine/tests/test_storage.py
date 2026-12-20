@@ -22,7 +22,33 @@ def file_from_bytes(data, name="slika.jpg"):
 
 @pytest.mark.parametrize("image_format", ["JPEG", "PNG", "WEBP"])
 def test_validate_image_accepts_allowed_formats(image_format):
-    assert storage.validate_image(make_file(image_format)).startswith(b"")
+    file = make_file(image_format)
+    original = file.stream.getvalue()
+
+    assert storage.validate_image(file) == original
+
+
+def test_jpeg_with_multiple_pictures_is_accepted():
+    image = Image.new("RGB", (8, 8), "green")
+    buffer = io.BytesIO()
+    image.save(buffer, format="MPO", save_all=True, append_images=[image])
+    data = buffer.getvalue()
+    with Image.open(io.BytesIO(data)) as opened:
+        assert opened.format == "MPO"
+
+    assert storage.validate_image(file_from_bytes(data)) == data
+
+
+@pytest.mark.parametrize("image_format", ["JPEG", "PNG", "WEBP"])
+def test_truncated_image_is_rejected(image_format):
+    buffer = io.BytesIO()
+    Image.effect_noise((200, 200), 80).convert("RGB").save(buffer, format=image_format)
+    data = buffer.getvalue()
+
+    with pytest.raises(UnprocessableEntity) as error:
+        storage.validate_image(file_from_bytes(data[:len(data) // 2]))
+
+    assert "image" in error.value.description["fields"]
 
 
 def test_text_file_renamed_to_jpg_is_rejected():
@@ -115,6 +141,22 @@ def test_delete_image_failure_is_logged_not_raised(monkeypatch):
     monkeypatch.setattr(storage.cloudinary.uploader, "destroy", fake_destroy)
 
     assert storage.delete_image("planinarska/avatars/a") is False
+
+
+def test_delete_image_unsuccessful_result_is_logged(monkeypatch, caplog):
+    monkeypatch.setattr(
+        storage.cloudinary.uploader,
+        "destroy",
+        lambda public_id, **options: {"result": "not found"},
+    )
+
+    # Alembic (fileConfig) u testovima migracija isključuje postojeće logere
+    monkeypatch.setattr(storage.logger, "disabled", False)
+
+    with caplog.at_level("WARNING", logger=storage.__name__):
+        assert storage.delete_image("planinarska/avatars/a") is False
+
+    assert "planinarska/avatars/a" in caplog.text
 
 
 def test_delete_image_without_public_id_does_nothing(monkeypatch):
