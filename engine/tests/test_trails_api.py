@@ -1,20 +1,27 @@
 """API za staze (#13): dozvole, validacija, izmena, brisanje i lista."""
 import io
 import json
+from unittest.mock import Mock
 
 import pytest
 from flask_jwt_extended import create_access_token
 
 import app.services.trail_service as trail_service
+from app.models import Massif, Trail
+from app.models.users import User
 from app.repositories.trail_repository import TrailRepository
-from tests.factories import make_massif, make_trail, make_user
+from app.utils import auth as auth_utils
+from tests.factories import (
+    make_comment, make_favorite, make_massif, make_rating, make_trail, make_user,
+)
+from tests.query_count import count_queries
 
 
 # --- priprema ---
 
 @pytest.fixture
 def images(monkeypatch):
-    """BeleÅ¾i otpremanje i brisanje slika umesto pravog servisa za slike."""
+    """Beleži otpremanje i brisanje slika umesto pravog servisa za slike."""
     calls = {"uploaded": [], "deleted": []}
 
     def fake_upload(file, folder):
@@ -52,7 +59,9 @@ def massif_ids(session):
 
 
 @pytest.fixture
-def api(app, session, people):
+def api(app, session, people, monkeypatch):
+    # Nijedan token nije na crnoj listi, pa testovima ne treba Redis
+    monkeypatch.setattr(auth_utils, "redis_client", Mock(exists=Mock(return_value=0)))
     client = app.test_client()
 
     def call(method, url, who=None, **kwargs):
@@ -67,7 +76,7 @@ def api(app, session, people):
 
 def valid_payload(massif_id, **overrides):
     payload = {
-        "name": "Uspon na MidÅ¾or sa Babinog zuba",
+        "name": "Uspon na Midžor sa Babinog zuba",
         "massif_id": massif_id,
         "trail_type": "uspon_na_vrh",
         "difficulty": "zahtevna",
@@ -81,10 +90,10 @@ def valid_payload(massif_id, **overrides):
         "duration_min": 390,
         "group_size_min": 2,
         "group_size_max": 8,
-        "equipment": ["planinarske cipele", "Å¡tapovi", "voda 2 l"],
+        "equipment": ["planinarske cipele", "štapovi", "voda 2 l"],
         "steps": [
-            {"title": "Babin zub â€“ Å½arkova Äuka", "description": "Markiranom stazom kroz klek."},
-            {"title": "Å½arkova Äuka â€“ MidÅ¾or", "description": "Grebenom do vrha."},
+            {"title": "Babin zub – Žarkova čuka", "description": "Markiranom stazom kroz klek."},
+            {"title": "Žarkova čuka – Midžor", "description": "Grebenom do vrha."},
         ],
         "is_marked": True,
         "has_water_source": False,
@@ -109,6 +118,15 @@ def created(api, massif_ids, images):
     response = api("POST", "/api/trails", who="autor", **multipart(valid_payload(massif_ids["stara"])))
     assert response.status_code == 201, response.get_json()
     return response.get_json()
+
+
+def has_field(fields, path):
+    """Da li u ugnježdenim greškama postoji npr. `steps.0.title`."""
+    for key in path.split("."):
+        if not isinstance(fields, dict) or key not in fields:
+            return False
+        fields = fields[key]
+    return True
 
 
 # --- prijava i masivi ---
@@ -202,8 +220,37 @@ def test_create_validation(api, massif_ids, images, change, field):
     assert response.status_code == 422, response.get_json()
     error = response.get_json()["error"]
     assert error["code"] == "validation_error"
-    assert field in error["fields"], error["fields"]
+    assert has_field(error["fields"], field), error["fields"]
     assert images["uploaded"] == []
+
+
+@pytest.mark.parametrize("change", [
+    {"name": 5}, {"name": None}, {"name": "a" * 201}, {"massif_id": "abc"}, {"length_km": "dugo"},
+    {"length_km": "NaN"}, {"peak_lat": "sever"}, {"seasons": "leto"}, {"seasons": [1]},
+    {"equipment": "cipele"}, {"equipment": ["a" * 101]}, {"equipment": ["a"] * 51},
+    {"steps": "x"}, {"steps": ["x"]}, {"steps": [{}]}, {"is_marked": "mozda"},
+    {"duration_min": 1.5}, {"difficulty": 3},
+])
+def test_validation_messages_are_in_serbian(api, massif_ids, images, change):
+    payload = {**valid_payload(massif_ids["stara"]), **change}
+
+    response = api("POST", "/api/trails", who="autor", **multipart(payload))
+
+    assert response.status_code == 422, response.get_json()
+    text = json.dumps(response.get_json()["error"]["fields"])
+    for english in ("Not a valid", "Invalid", "Longer than", "Length must", "Missing", "Field",
+                    "Must be", "Special"):
+        assert english not in text
+
+
+def test_unknown_fields_are_ignored(api, massif_ids, images, people):
+    payload = valid_payload(massif_ids["stara"], author_id=people["admin"], rating_avg=5)
+
+    response = api("POST", "/api/trails", who="autor", **multipart(payload))
+
+    assert response.status_code == 201
+    assert response.get_json()["author"]["id"] == people["autor"]
+    assert response.get_json()["rating_avg"] is None
 
 
 def test_create_rejects_broken_json(api, images):
@@ -215,12 +262,12 @@ def test_create_rejects_broken_json(api, images):
 
 
 def test_name_and_steps_are_trimmed(api, massif_ids, images):
-    payload = valid_payload(massif_ids["stara"], name="  Tri Äuke  ",
+    payload = valid_payload(massif_ids["stara"], name="  Tri čuke  ",
                             steps=[{"title": " Polazak ", "description": " Od doma. "}])
 
     body = api("POST", "/api/trails", who="autor", **multipart(payload)).get_json()
 
-    assert body["name"] == "Tri Äuke"
+    assert body["name"] == "Tri čuke"
     assert body["steps"][0] == {"position": 1, "title": "Polazak", "description": "Od doma."}
 
 
@@ -230,9 +277,10 @@ def test_failed_save_deletes_uploaded_image(api, massif_ids, images, monkeypatch
 
     monkeypatch.setattr(TrailRepository, "replace_steps", broken)
 
-    with pytest.raises(RuntimeError):
-        api("POST", "/api/trails", who="autor", **multipart(valid_payload(massif_ids["stara"])))
+    response = api("POST", "/api/trails", who="autor",
+                   **multipart(valid_payload(massif_ids["stara"])))
 
+    assert response.status_code == 500
     assert images["deleted"] == ["trails/1"]
 
 
@@ -269,7 +317,7 @@ def test_owner_replaces_image_and_old_one_is_deleted(api, massif_ids, images, cr
 
 @pytest.mark.parametrize("who", ["drugi_autor", "admin", "planinar"])
 def test_only_owner_can_update(api, massif_ids, images, created, who):
-    # I neispravni podaci dobijaju 403, jer se vlasniÅ¡tvo proverava pre validacije
+    # I neispravni podaci dobijaju 403, jer se vlasništvo proverava pre validacije
     for payload in (valid_payload(massif_ids["stara"]), {"name": ""}):
         response = api("PUT", f"/api/trails/{created['id']}", who=who,
                        **multipart(payload, with_image=False))
@@ -300,6 +348,18 @@ def test_owner_deletes_trail_and_its_image(api, images, created):
     assert images["deleted"] == ["trails/1"]
 
 
+def test_deleting_trail_deletes_comment_images(api, session, people, images, created):
+    user, trail = session.get(User, people["planinar"]), session.get(Trail, created["id"])
+    session.add_all([
+        make_comment(user, trail, image_public_id="comments/1"),
+        make_comment(user, trail),
+    ])
+    session.commit()
+
+    assert api("DELETE", f"/api/trails/{created['id']}", who="autor").status_code == 204
+    assert images["deleted"] == ["trails/1", "comments/1"]
+
+
 def test_get_missing_trail_returns_404(api):
     assert api("GET", "/api/trails/999999", who="planinar").status_code == 404
 
@@ -308,14 +368,10 @@ def test_get_missing_trail_returns_404(api):
 
 @pytest.fixture
 def listed(session, people, massif_ids):
-    from app.extensions import db
-    from app.models import Massif
-
-    User = db.Model.registry._class_registry["User"]
     autor, drugi = session.get(User, people["autor"]), session.get(User, people["drugi_autor"])
     stara, tara = session.get(Massif, massif_ids["stara"]), session.get(Massif, massif_ids["tara"])
     session.add_all([
-        make_trail(autor, stara, name="MidÅ¾or", difficulty="zahtevna", trail_type="uspon_na_vrh"),
+        make_trail(autor, stara, name="Midžor", difficulty="zahtevna", trail_type="uspon_na_vrh"),
         make_trail(autor, tara, name="Banjska stena", difficulty="laka", trail_type="kruzna"),
         make_trail(drugi, tara, name="Zaovine", difficulty="laka", trail_type="grebenska"),
     ])
@@ -337,7 +393,7 @@ def test_list_pagination_and_sort(api, listed):
 
     assert body["total"] == 3
     assert (body["page"], body["per_page"]) == (1, 2)
-    assert [t["name"] for t in body["items"]] == ["Banjska stena", "MidÅ¾or"]
+    assert [t["name"] for t in body["items"]] == ["Banjska stena", "Midžor"]
 
 
 def test_list_filter_by_type_and_name(api, listed):
@@ -347,8 +403,6 @@ def test_list_filter_by_type_and_name(api, listed):
 
 @pytest.mark.parametrize("query, field", [
     ("sort=rating", "sort"),
-    ("per_page=101", "per_page"),
-    ("page=0", "page"),
     ("difficulty=teska", "difficulty"),
     ("type=spiralna", "type"),
     ("massif_id=abc", "massif_id"),
@@ -358,3 +412,46 @@ def test_list_rejects_invalid_params(api, query, field):
 
     assert response.status_code == 422
     assert field in response.get_json()["error"]["fields"]
+
+
+@pytest.mark.parametrize("query", ["page=0", "per_page=101", "page=abc"])
+def test_list_rejects_invalid_page(api, query):
+    assert api("GET", f"/api/trails?{query}", who="planinar").status_code == 400
+
+
+def test_empty_filters_are_ignored(api, listed):
+    url = "/api/trails?q=&massif_id=&difficulty=&type=&author_id=&sort="
+
+    response = api("GET", url, who="planinar")
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["total"] == 3
+
+
+# --- ocene i omiljene ---
+
+def test_rating_and_favorites_in_list_and_details(api, session, people, listed):
+    trail = session.query(Trail).filter_by(name="Zaovine").one()
+    trail_id = trail.id
+    users = [session.get(User, people[who]) for who in ("planinar", "admin", "autor")]
+    session.add_all([make_rating(user, trail, value) for user, value in zip(users, (5, 4, 4))])
+    session.add_all([make_favorite(user, trail) for user in users[:2]])
+    session.commit()
+
+    details = api("GET", f"/api/trails/{trail_id}", who="planinar").get_json()
+    items = api("GET", "/api/trails", who="planinar").get_json()["items"]
+    by_name = {item["name"]: item for item in items}
+
+    for body in (details, by_name["Zaovine"]):
+        assert (body["rating_avg"], body["rating_count"], body["favorites_count"]) == (4.33, 3, 2)
+    other = by_name["Banjska stena"]
+    assert (other["rating_avg"], other["rating_count"], other["favorites_count"]) == (None, 0, 0)
+
+
+def test_list_query_count_does_not_grow(api, listed):
+    def list_trails(per_page):
+        response = api("GET", f"/api/trails?per_page={per_page}", who="planinar")
+        assert len(response.get_json()["items"]) == per_page
+
+    list_trails(1)  # prvi zahtev u testu učitava i korisnika, pa se ne meri
+    assert count_queries(lambda: list_trails(3)) == count_queries(lambda: list_trails(1))

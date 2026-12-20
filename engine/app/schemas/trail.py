@@ -1,13 +1,31 @@
 from decimal import Decimal
 
-from marshmallow import Schema, ValidationError, fields, post_load, validate, validates_schema
+from marshmallow import (
+    EXCLUDE, Schema, ValidationError, fields, post_load, pre_load, validate, validates_schema,
+)
 
-from app.models.enums import Difficulty, Season, TimeOfDay, TrailType
-from app.repositories.trail_repository import SORTS, TrailFilters
+from ..models.enums import Difficulty, Season, TimeOfDay, TrailType
+from ..repositories.trail_repository import DEFAULT_SORT, SORTS, TrailFilters
+
+MESSAGES = {
+    "required": "Polje je obavezno.",
+    "null": "Polje je obavezno.",
+    "invalid": "Neispravna vrednost.",
+    "too_large": "Neispravna vrednost.",
+    "special": "Neispravna vrednost.",
+}
 
 
 def _values(enum):
     return [e.value for e in enum]
+
+
+def _one_of(values):
+    return validate.OneOf(values, error="Dozvoljene vrednosti: {choices}.")
+
+
+def _max_length(limit):
+    return validate.Length(max=limit, error="Najviše {max} karaktera.")
 
 
 class TrimmedString(fields.String):
@@ -20,108 +38,102 @@ class TrimmedString(fields.String):
         return value
 
 
-REQUIRED = {"required": "Polje je obavezno.", "null": "Polje je obavezno."}
+def _text(max_length):
+    return TrimmedString(
+        required=True, validate=_max_length(max_length), error_messages=MESSAGES
+    )
 
 
-def _one_of(enum):
-    return validate.OneOf(_values(enum), error="Dozvoljene vrednosti: {choices}.")
+def _choice(enum):
+    return fields.String(
+        required=True, validate=_one_of(_values(enum)), error_messages=MESSAGES
+    )
+
+
+def _integer(low, high, error):
+    return fields.Integer(
+        required=True, strict=True, error_messages=MESSAGES,
+        validate=validate.Range(min=low, max=high, error=error),
+    )
+
+
+def _coordinate(limit, name):
+    return fields.Decimal(
+        required=True, places=6, error_messages=MESSAGES,
+        validate=validate.Range(
+            min=-limit, max=limit, error=f"{name} mora biti od -{limit} do {limit}."
+        ),
+    )
+
+
+def _flag():
+    return fields.Boolean(load_default=False, error_messages=MESSAGES)
 
 
 # --- ulaz ---
 
 class TrailStepInputSchema(Schema):
-    title = TrimmedString(required=True, validate=validate.Length(max=200), error_messages=REQUIRED)
-    description = TrimmedString(
-        required=True, validate=validate.Length(max=2000), error_messages=REQUIRED
-    )
+    error_messages = {"type": "Neispravna vrednost."}
+
+    class Meta:
+        unknown = EXCLUDE  # klijent pri izmeni sme da vrati i `position`
+
+    title = _text(200)
+    description = _text(2000)
 
 
 class TrailInputSchema(Schema):
     """Podaci za dodavanje i izmenu staze. Pravila su iz #13."""
 
-    name = TrimmedString(
-        required=True, validate=validate.Length(min=3, max=200), error_messages=REQUIRED
-    )
-    massif_id = fields.Integer(required=True, strict=True, error_messages=REQUIRED)
-    trail_type = fields.String(required=True, validate=_one_of(TrailType), error_messages=REQUIRED)
-    difficulty = fields.String(
-        required=True, validate=_one_of(Difficulty), error_messages=REQUIRED
-    )
+    class Meta:
+        unknown = EXCLUDE
+
+    name = _text(200)
+    massif_id = fields.Integer(required=True, strict=True, error_messages=MESSAGES)
+    trail_type = _choice(TrailType)
+    difficulty = _choice(Difficulty)
 
     length_km = fields.Decimal(
-        required=True, places=2,
-        validate=validate.Range(min=Decimal("0"), max=Decimal("9999.99"), min_inclusive=False,
-                                error="Dužina mora biti veća od 0 km."),
-        error_messages=REQUIRED,
+        required=True, places=2, error_messages=MESSAGES,
+        validate=validate.Range(
+            min=Decimal("0"), max=Decimal("9999.99"), min_inclusive=False,
+            error="Dužina mora biti veća od 0 i najviše 9999,99 km.",
+        ),
     )
-    elevation_gain_m = fields.Integer(
-        required=True, strict=True,
-        validate=validate.Range(min=0, max=20000, error="Uspon mora biti 0 ili više metara."),
-        error_messages=REQUIRED,
-    )
-    peak_elevation_m = fields.Integer(
-        required=True, strict=True,
-        validate=validate.Range(min=0, max=9000, error="Visina mora biti od 0 do 9000 m."),
-        error_messages=REQUIRED,
-    )
-    peak_lat = fields.Decimal(
-        required=True, places=6,
-        validate=validate.Range(min=-90, max=90, error="Geografska širina mora biti od -90 do 90."),
-        error_messages=REQUIRED,
-    )
-    peak_lon = fields.Decimal(
-        required=True, places=6,
-        validate=validate.Range(min=-180, max=180,
-                                error="Geografska dužina mora biti od -180 do 180."),
-        error_messages=REQUIRED,
-    )
+    elevation_gain_m = _integer(0, 20000, "Uspon mora biti od 0 do 20000 m.")
+    peak_elevation_m = _integer(0, 9000, "Visina mora biti od 0 do 9000 m.")
+    peak_lat = _coordinate(90, "Geografska širina")
+    peak_lon = _coordinate(180, "Geografska dužina")
 
     seasons = fields.List(
-        fields.String(validate=_one_of(Season)),
-        required=True,
+        fields.String(validate=_one_of(_values(Season)), error_messages=MESSAGES),
+        required=True, error_messages=MESSAGES,
         validate=validate.Length(min=1, error="Izaberite bar jednu sezonu."),
-        error_messages=REQUIRED,
     )
-    start_time_of_day = fields.String(
-        required=True, validate=_one_of(TimeOfDay), error_messages=REQUIRED
-    )
-    duration_min = fields.Integer(
-        required=True, strict=True,
-        validate=validate.Range(min=1, max=60 * 24 * 14, error="Trajanje mora biti veće od 0."),
-        error_messages=REQUIRED,
-    )
-    group_size_min = fields.Integer(
-        required=True, strict=True,
-        validate=validate.Range(min=1, max=500, error="Grupa mora imati bar jednu osobu."),
-        error_messages=REQUIRED,
-    )
-    group_size_max = fields.Integer(
-        required=True, strict=True,
-        validate=validate.Range(min=1, max=500, error="Grupa mora imati bar jednu osobu."),
-        error_messages=REQUIRED,
-    )
+    start_time_of_day = _choice(TimeOfDay)
+    duration_min = _integer(1, 14 * 24 * 60, "Trajanje mora biti veće od 0 i najviše 14 dana.")
+    group_size_min = _integer(1, 500, "Grupa mora imati od 1 do 500 osoba.")
+    group_size_max = _integer(1, 500, "Grupa mora imati od 1 do 500 osoba.")
     equipment = fields.List(
-        TrimmedString(validate=validate.Length(max=100)),
-        load_default=list,
-        validate=validate.Length(max=50),
+        TrimmedString(validate=_max_length(100), error_messages=MESSAGES),
+        load_default=list, error_messages=MESSAGES,
+        validate=validate.Length(max=50, error="Najviše {max} stavki."),
     )
     steps = fields.List(
         fields.Nested(TrailStepInputSchema),
-        required=True,
-        validate=validate.Length(min=1, max=50, error="Staza mora imati bar jednu deonicu."),
-        error_messages=REQUIRED,
+        required=True, error_messages=MESSAGES,
+        validate=validate.Length(min=1, max=50, error="Staza mora imati od 1 do 50 deonica."),
     )
 
-    is_marked = fields.Boolean(load_default=False)
-    has_water_source = fields.Boolean(load_default=False)
-    has_mountain_hut = fields.Boolean(load_default=False)
-    is_kid_friendly = fields.Boolean(load_default=False)
-    pets_allowed = fields.Boolean(load_default=False)
+    is_marked = _flag()
+    has_water_source = _flag()
+    has_mountain_hut = _flag()
+    is_kid_friendly = _flag()
+    pets_allowed = _flag()
 
     @validates_schema
     def check_group_size(self, data, **kwargs):
-        low, high = data.get("group_size_min"), data.get("group_size_max")
-        if low is not None and high is not None and low > high:
+        if data["group_size_min"] > data["group_size_max"]:
             raise ValidationError("Grupa „od“ ne sme biti veća od „do“.", "group_size_max")
 
     @post_load
@@ -132,28 +144,27 @@ class TrailInputSchema(Schema):
 
 
 class TrailQuerySchema(Schema):
-    """Parametri liste: ?q=&massif_id=&difficulty=&type=&author_id=&sort=&page=&per_page="""
+    """Filteri i sortiranje liste. `page` i `per_page` čita pagination_params()."""
 
-    q = fields.String(load_default=None)
-    massif_id = fields.Integer(load_default=None)
-    difficulty = fields.String(load_default=None, validate=_one_of(Difficulty))
-    trail_type = fields.String(load_default=None, data_key="type", validate=_one_of(TrailType))
-    author_id = fields.Integer(load_default=None)
-    sort = fields.String(
-        load_default="newest",
-        validate=validate.OneOf(list(SORTS), error="Dozvoljene vrednosti: {choices}."),
-    )
-    page = fields.Integer(load_default=1, validate=validate.Range(min=1))
-    per_page = fields.Integer(load_default=20, validate=validate.Range(min=1, max=100))
+    class Meta:
+        unknown = EXCLUDE
+
+    q = fields.String()
+    massif_id = fields.Integer(error_messages=MESSAGES)
+    difficulty = fields.String(validate=_one_of(_values(Difficulty)))
+    trail_type = fields.String(data_key="type", validate=_one_of(_values(TrailType)))
+    author_id = fields.Integer(error_messages=MESSAGES)
+    sort = fields.String(load_default=DEFAULT_SORT, validate=_one_of(list(SORTS)))
+
+    @pre_load
+    def drop_empty(self, data, **kwargs):
+        # ?difficulty= znači isto što i izostavljen filter
+        return {key: value for key, value in data.items() if value.strip()}
 
     @post_load
     def to_filters(self, data, **kwargs):
-        filters = TrailFilters(
-            q=data["q"], massif_id=data["massif_id"], difficulty=data["difficulty"],
-            trail_type=data["trail_type"], author_id=data["author_id"],
-        )
-        return {"filters": filters, "sort": data["sort"],
-                "page": data["page"], "per_page": data["per_page"]}
+        sort = data.pop("sort")
+        return {"filters": TrailFilters(**data), "sort": sort}
 
 
 # --- izlaz ---
@@ -164,7 +175,7 @@ class MassifSchema(Schema):
 
 
 class AuthorSummarySchema(Schema):
-    """Kratki podaci o autoru, bez email-a. Nazivi polja prate User iz #39."""
+    """Kratki podaci o autoru, bez email-a."""
 
     id = fields.Integer()
     first_name = fields.String()
@@ -193,7 +204,7 @@ class TrailListItemSchema(Schema):
     duration_min = fields.Integer()
     image_url = fields.String()
     created_at = fields.DateTime()
-    # Popunjava servis. Dok #16 nije gotov: null, 0 i 0.
+    # Popunjava TrailService.attach_stats
     rating_avg = fields.Float(allow_none=True)
     rating_count = fields.Integer()
     favorites_count = fields.Integer()

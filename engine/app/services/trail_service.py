@@ -1,17 +1,22 @@
 """Poslovna pravila za staze: vlasništvo, slike i transakcije.
 
-Servis ne piše upite (to rade repozitorijumi) i ne zna za HTTP zahtev,
-samo baca ApiError koji ruta pretvara u odgovor.
+Servis ne piše upite, to rade repozitorijumi.
 """
 import logging
 
-from app.models import Trail
-from app.repositories.massif_repository import MassifRepository
-from app.repositories.trail_repository import TrailRepository
-from app.utils.db import transaction
-from app.utils.privremeno import ApiError, delete_image, upload_image, validation_error
+from flask import abort
+from marshmallow import ValidationError
 
-log = logging.getLogger(__name__)
+from ..models import Trail
+from ..repositories.comment_repository import CommentRepository
+from ..repositories.massif_repository import MassifRepository
+from ..repositories.rating_repository import RatingRepository
+from ..repositories.trail_repository import TrailRepository
+from ..repositories.user_trail_link_repository import FavoriteRepository
+from ..utils.db import transaction
+from ..utils.privremeno import delete_image, upload_image  # TODO(#7): services/storage.py
+
+logger = logging.getLogger(__name__)
 
 TRAIL_IMAGE_FOLDER = "planinarska/trails"
 
@@ -25,9 +30,12 @@ _TRAIL_FIELDS = (
 
 
 class TrailService:
-    def __init__(self, trails=None, massifs=None):
-        self.trails = trails or TrailRepository()
-        self.massifs = massifs or MassifRepository()
+    def __init__(self):
+        self.trails = TrailRepository()
+        self.massifs = MassifRepository()
+        self.ratings = RatingRepository()
+        self.favorites = FavoriteRepository()
+        self.comments = CommentRepository()
 
     # --- čitanje ---
 
@@ -35,28 +43,40 @@ class TrailService:
         return self.massifs.list_all()
 
     def search(self, filters, sort, page, per_page):
-        return self.trails.search(filters, sort=sort, page=page, per_page=per_page)
+        result = self.trails.search(filters, sort=sort, page=page, per_page=per_page)
+        self.attach_stats(result.items)
+        return result
 
     def get(self, trail_id):
-        trail = self.trails.get_details(trail_id)
-        if trail is None:
-            raise ApiError(404, "not_found", "Staza ne postoji.")
+        trail = self._find(trail_id)
+        self.attach_stats([trail])
         return trail
 
-    def stats_for(self, trails):
-        """Prosečna ocena, broj ocena i broj omiljenih po stazi, za celu listu odjednom.
+    def get_owned(self, user, trail_id):
+        """Staza koju sme da menja samo onaj ko ju je objavio. Ni administrator (#13)."""
+        trail = self._find(trail_id)
+        if trail.author_id != user.id:
+            abort(403, description={
+                "message": "Stazu može da menja samo autor koji ju je objavio.",
+            })
+        return trail
 
-        TODO(#16): kada Milan spoji RatingRepository.stats_for_trails i
-        FavoriteRepository.counts_for_trails, pozvati ih ovde (po jedan upit za celu listu).
-        """
-        return {t.id: {"rating_avg": None, "rating_count": 0, "favorites_count": 0}
-                for t in trails}
+    def attach_stats(self, trails):
+        """Dodaje stazama prosek, broj ocena i broj omiljenih, jednim upitom po tabeli."""
+        ids = [trail.id for trail in trails]
+        ratings = self.ratings.stats_for_trails(ids)
+        favorites = self.favorites.counts_for_trails(ids)
+        for trail in trails:
+            average = ratings[trail.id]["average"]
+            trail.rating_avg = None if average is None else round(average, 2)
+            trail.rating_count = ratings[trail.id]["count"]
+            trail.favorites_count = favorites[trail.id]
 
     # --- izmene ---
 
     def create(self, user, data, image):
-        if image is None:
-            raise validation_error({"image": "Slika je obavezna."})
+        if not image:
+            raise ValidationError({"image": ["Slika je obavezna."]})
         self._check_massif(data["massif_id"])
 
         url, public_id = upload_image(image, TRAIL_IMAGE_FOLDER)
@@ -67,8 +87,8 @@ class TrailService:
                 self.trails.add(trail)
                 self.trails.replace_steps(trail, data["steps"])
         except Exception:
-            # Upis nije uspeo, pa slika koja je već otpremljena ne treba nikome
-            delete_image(public_id)
+            # Upis nije uspeo, pa već otpremljena slika ne pripada nijednoj stazi
+            self._delete_image_quietly(public_id)
             raise
         return self.get(trail.id)
 
@@ -78,29 +98,29 @@ class TrailService:
 
         old_public_id = trail.image_public_id
         new_url = new_public_id = None
-        if image is not None:
+        if image:
             new_url, new_public_id = upload_image(image, TRAIL_IMAGE_FOLDER)
 
         try:
             with transaction():
                 self._apply(trail, data)
-                if image is not None:
+                if image:
                     trail.image_url, trail.image_public_id = new_url, new_public_id
                 self.trails.replace_steps(trail, data["steps"])
         except Exception:
-            if image is not None:
-                delete_image(new_public_id)
+            self._delete_image_quietly(new_public_id)
             raise
 
         # Stara slika se briše tek kada je nova sigurno sačuvana (#7, tačka 4)
-        if image is not None:
+        if image:
             self._delete_image_quietly(old_public_id)
-        return self.get(trail.id)
+        return self.get(trail_id)
 
     def delete(self, user, trail_id):
         trail = self.get_owned(user, trail_id)
-        # TODO(#17, #19): dodati slike komentara i prelazaka ove staze
-        public_ids = [trail.image_public_id]
+        # Redove u bazi briše ON DELETE CASCADE, a slike moramo sami.
+        # TODO(#19): dodati i slike prelazaka
+        public_ids = [trail.image_public_id, *self.comments.image_public_ids(trail_id)]
 
         with transaction():
             self.trails.delete(trail)
@@ -110,31 +130,27 @@ class TrailService:
 
     # --- pomoćne ---
 
-    def get_owned(self, user, trail_id):
-        """Staza koju sme da menja samo onaj ko ju je objavio. Ni administrator (#13)."""
+    def _find(self, trail_id):
         trail = self.trails.get_details(trail_id)
         if trail is None:
-            raise ApiError(404, "not_found", "Staza ne postoji.")
-        if trail.author_id != user.id:
-            raise ApiError(403, "forbidden", "Stazu može da menja samo autor koji ju je objavio.")
+            abort(404, description={"message": "Staza ne postoji."})
         return trail
 
     def _check_massif(self, massif_id):
         if self.massifs.get(massif_id) is None:
-            raise validation_error({"massif_id": "Izabrani masiv ne postoji."})
+            raise ValidationError({"massif_id": ["Izabrani masiv ne postoji."]})
 
     @staticmethod
     def _apply(trail, data):
         for field in _TRAIL_FIELDS:
-            # Liste se dodeljuju kao nove, jer SQLAlchemy ne primećuje izmenu postojeće
-            value = data[field]
-            setattr(trail, field, list(value) if isinstance(value, list) else value)
+            setattr(trail, field, data[field])
 
     @staticmethod
     def _delete_image_quietly(public_id):
+        """Slika koja ostane na Cloudinary-ju ne sme da obori zahtev, samo ide u log."""
         if not public_id:
             return
         try:
             delete_image(public_id)
         except Exception:
-            log.exception("Brisanje slike %s nije uspelo", public_id)
+            logger.exception("Brisanje slike %s nije uspelo", public_id)
