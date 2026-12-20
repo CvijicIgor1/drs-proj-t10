@@ -192,6 +192,13 @@ ulogu na čekanju i odbijen. Na kraju ispisuje naloge i rezultate nekoliko upita
 Može da se pokrene više puta: dodaje samo ono što nedostaje i ne menja
 postojeće naloge, staze i ocene.
 
+Fotografije staza su sa Wikimedia Commons, sve pod licencom
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.sr):
+
+- Midžor: [Ivan Medenica](https://commons.wikimedia.org/wiki/File:Mid%C5%BEor_Stara_planina.jpg)
+- Fruška gora: [Goonie Bagheera](https://commons.wikimedia.org/wiki/File:Brdo_izmedju_Glavice_i_Bukovca_3.jpg)
+- Rtanj: [Murder213pn](https://commons.wikimedia.org/wiki/File:Rtanj_sa_Tupiznice.jpg)
+
 Podaci su u `engine/app/seed.py`. Podrazumevana lozinka je `Lozinka123`, a druga
 se zadaje sa `--password`. Nalozi imaju javno poznatu lozinku, pa komandu ne
 pokreći na javno dostupnom serveru.

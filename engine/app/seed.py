@@ -18,8 +18,9 @@ from .repositories.user_trail_link_repository import FavoriteRepository, FollowR
 from .repositories.users import UserRepository
 from .utils.db import transaction
 
-# Javna probna slika, dok Cloudinary nije povezan (#7). Zato image_public_id ostaje prazan.
-SAMPLE_IMAGE_URL = "https://res.cloudinary.com/demo/image/upload/sample.jpg"
+# Fotografije su sa Wikimedia Commons, a autori i licence su u docs/baza.md. Nisu na
+# našem Cloudinary nalogu, pa image_public_id ostaje prazan.
+COMMONS = "https://thumb.wikimedia.org/wikipedia/commons/thumb/"
 
 ADMIN = "admin@planinarska.test"
 MILICA = "milica.autor@planinarska.test"
@@ -49,6 +50,7 @@ TRAILS = [
     {
         "author": MILICA,
         "massif": "Stara planina",
+        "image": "7/74/Mid%C5%BEor_Stara_planina.jpg/1280px-Mid%C5%BEor_Stara_planina.jpg",
         "fields": {
             "name": "Uspon na Midžor sa Babinog zuba",
             "trail_type": TrailType.USPON_NA_VRH,
@@ -79,6 +81,8 @@ TRAILS = [
     {
         "author": MILICA,
         "massif": "Fruška gora",
+        "image": "e/e9/Brdo_izmedju_Glavice_i_Bukovca_3.jpg/"
+                 "1280px-Brdo_izmedju_Glavice_i_Bukovca_3.jpg",
         "fields": {
             "name": "Kružna staza preko Crvenog čota",
             "trail_type": TrailType.KRUZNA,
@@ -109,6 +113,7 @@ TRAILS = [
     {
         "author": STEFAN,
         "massif": "Rtanj",
+        "image": "7/79/Rtanj_sa_Tupiznice.jpg/1280px-Rtanj_sa_Tupiznice.jpg",
         "fields": {
             "name": "Grebenom Rtnja do Šiljka",
             "trail_type": TrailType.GREBENSKA,
@@ -208,7 +213,8 @@ def _add_trails(users):
                 Massif(name=data["massif"])
             )
             trail = repo.add(Trail(
-                author=author, massif=massif, image_url=SAMPLE_IMAGE_URL, **data["fields"]
+                author=author, massif=massif, image_url=COMMONS + data["image"],
+                **data["fields"],
             ))
             repo.replace_steps(trail, data["steps"])
         trails[name] = trail

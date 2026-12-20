@@ -75,18 +75,6 @@
   --color-sun: #fff6c4;
   --color-mist: #f0fae2;
 
-  /* Tipovi staza, nazivi prate enum TrailType: bg-kruzna text-kruzna-ink.
-     `ostalo` koristi secondary. */
-  --color-uspon-na-vrh: #d6eaf5;
-  --color-uspon-na-vrh-ink: #134f6b;
-  --color-grebenska: #e6e0f5;
-  --color-grebenska-ink: #4b3a86;
-  --color-uz-reku: #cdefea;
-  --color-uz-reku-ink: #0e544d;
-  --color-kruzna: #fcebc0;
-  --color-kruzna-ink: #664400;
-  --color-jednosmerna: #fce0cf;
-  --color-jednosmerna-ink: #7c3510;
   --color-star: #c98410;
 
   --shadow-lift: 0 8px 18px rgb(20 41 26 / 18%);
