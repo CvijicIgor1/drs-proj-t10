@@ -17,6 +17,7 @@ def register_error_handlers(app):
             422: ("validation_error", "Podaci nisu ispravni."),
             429: ("too_many_requests", "Previše zahteva."),
             500: ("internal_error", "Došlo je do greške na serveru."),
+            502: ("bad_gateway", "Spoljni servis nije dostupan."),
         }
         code, message = errors.get(
             error.code, ("http_error", "Zahtev nije uspeo.")
