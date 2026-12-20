@@ -163,6 +163,137 @@ nije dostupan).
 Traži prijavu. Uklanja sliku profila (`image_url` postaje `null`). HTTP `204`,
 bez tela; isto važi i kad slike nema.
 
+### `GET /api/massifs`
+
+Traži prijavu. Vraća sve planinske masive po azbučnom redu naziva, bez
+paginacije. Služi za padajuće liste u formi i filterima.
+
+```json
+{ "items": [{ "id": 1, "name": "Stara planina" }] }
+```
+
+### `GET /api/trails`
+
+Traži prijavu. Lista staza sa paginacijom (v. poglavlje Paginacija). Svi
+filteri su opcioni i mogu da se kombinuju, a prazan filter se ignoriše.
+
+| Parametar | Značenje |
+| --- | --- |
+| `q` | Deo naziva staze, bez razlike između malih i velikih slova |
+| `massif_id` | Masiv |
+| `difficulty` | Težina, v. vrednosti kod `POST /api/trails` |
+| `type` | Tip staze (polje `trail_type`) |
+| `author_id` | Autor |
+| `sort` | `newest` (podrazumevano), `name` ili `length` |
+
+Primer: `GET /api/trails?massif_id=1&difficulty=laka&sort=name&page=1`.
+Stavka liste:
+
+```json
+{
+  "id": 7,
+  "name": "Uspon na Midžor sa Babinog zuba",
+  "massif": { "id": 1, "name": "Stara planina" },
+  "author": { "id": 3, "first_name": "Ana", "last_name": "Anić", "image_url": null },
+  "trail_type": "uspon_na_vrh",
+  "difficulty": "zahtevna",
+  "length_km": 14.5,
+  "elevation_gain_m": 850,
+  "peak_elevation_m": 2169,
+  "duration_min": 390,
+  "image_url": "https://...",
+  "created_at": "2026-12-20T09:30:00+00:00",
+  "rating_avg": 4.33,
+  "rating_count": 3,
+  "favorites_count": 2
+}
+```
+
+`rating_avg` je zaokružen na dve decimale, a `null` je dok staza nema ocena.
+
+Greške: `422` za neispravan filter ili sortiranje, `400` za neispravnu stranicu.
+
+### `GET /api/trails/<id>`
+
+Traži prijavu. Vraća celu stazu: sva polja iz liste i polja iz
+`POST /api/trails`. Umesto `massif_id` vraća objekat `massif`, a svaka deonica
+u `steps` ima i `position` (od 1). Ako staza ne postoji, vraća `404`.
+
+### `POST /api/trails`
+
+Dodaje stazu. Dozvoljeno samo ulozi `autor`. Šalje se kao
+`multipart/form-data` (v. poglavlje Slanje slike), a slika je obavezna.
+Sadržaj polja `data`:
+
+```json
+{
+  "name": "Uspon na Midžor sa Babinog zuba",
+  "massif_id": 1,
+  "trail_type": "uspon_na_vrh",
+  "difficulty": "zahtevna",
+  "length_km": 14.5,
+  "elevation_gain_m": 850,
+  "peak_elevation_m": 2169,
+  "peak_lat": 43.3958,
+  "peak_lon": 22.6767,
+  "seasons": ["leto", "jesen"],
+  "start_time_of_day": "rano_jutro",
+  "duration_min": 390,
+  "group_size_min": 2,
+  "group_size_max": 8,
+  "equipment": ["planinarske cipele", "štapovi"],
+  "steps": [
+    { "title": "Babin zub – Žarkova čuka", "description": "Markiranom stazom." }
+  ],
+  "is_marked": true,
+  "has_water_source": false,
+  "has_mountain_hut": true,
+  "is_kid_friendly": false,
+  "pets_allowed": true
+}
+```
+
+| Polje | Pravilo |
+| --- | --- |
+| `name` | Najviše 200 karaktera |
+| `trail_type` | `kruzna`, `jednosmerna`, `uspon_na_vrh`, `grebenska`, `uz_reku`, `ostalo` |
+| `difficulty` | `laka`, `srednja`, `zahtevna` |
+| `length_km` | Veće od 0, najviše 9999,99 |
+| `elevation_gain_m` | Od 0 do 20000 |
+| `peak_elevation_m` | Od 0 do 9000 |
+| `peak_lat`, `peak_lon` | Od -90 do 90 i od -180 do 180 |
+| `seasons` | Bar jedna: `prolece`, `leto`, `jesen`, `zima` |
+| `start_time_of_day` | `rano_jutro`, `prepodne`, `popodne`, `vece` |
+| `duration_min` | U minutima, veće od 0, najviše 14 dana |
+| `group_size_min`, `group_size_max` | Od 1 do 500, „od“ nije veće od „do“ |
+| `equipment` | Opciono, najviše 50 stavki do 100 karaktera |
+| `steps` | Od 1 do 50 deonica; `title` do 200, `description` do 2000 karaktera |
+
+Oznake `is_marked`, `has_water_source`, `has_mountain_hut`, `is_kid_friendly` i
+`pets_allowed` su opcione i podrazumevano `false`. Ostala polja su obavezna, a
+nepoznata se ignorišu. Autor je uvek prijavljeni korisnik.
+
+Uspeh, HTTP `201`: staza kao u `GET /api/trails/<id>`, sa zaglavljem `Location`.
+
+Greške: `403` ako uloga nije `autor`, `422` za neispravna polja, nepostojeći
+masiv ili neispravnu sliku. Greške za sliku su u poglavlju Slike.
+
+### `PUT /api/trails/<id>`
+
+Menja celu stazu. Dozvoljeno samo autoru koji ju je objavio, ne i
+administratoru. Prima isto telo kao `POST`, pa se šalju sva polja, a `steps`
+zamenjuje sve postojeće deonice. Slika je opciona: bez nje ostaje stara, pa
+telo može biti i običan JSON.
+
+Uspeh, HTTP `200`: izmenjena staza. Greške: `403`, `404`, `422` i greške za sliku.
+
+### `DELETE /api/trails/<id>`
+
+Briše stazu i sve što joj pripada (deonice, komentare, ocene i omiljene),
+zajedno sa slikama staze i komentara. Dozvoljeno samo autoru koji ju je objavio.
+
+Uspeh, HTTP `204`, bez tela. Greške: `403` i `404`.
+
 ## Greške
 
 Greške imaju isti JSON oblik:

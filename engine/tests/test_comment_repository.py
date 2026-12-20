@@ -105,3 +105,14 @@ def test_list_for_trail_loads_user(session, repo, hikers, trails):
 
     # jedan upit za ukupan broj i jedan za stranu, sa korisnikom
     assert count_queries(load_and_touch) == 2
+
+
+def test_image_public_ids_only_for_given_trail(session, repo, hikers, trails):
+    session.add_all([
+        make_comment(hikers[0], trails[0], image_public_id="comments/1"),
+        make_comment(hikers[1], trails[0]),
+        make_comment(hikers[0], trails[1], image_public_id="comments/2"),
+    ])
+    session.flush()
+
+    assert repo.image_public_ids(trails[0].id) == ["comments/1"]
