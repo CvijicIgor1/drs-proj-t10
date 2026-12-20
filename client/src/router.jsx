@@ -4,6 +4,8 @@ import { ErrorPage } from './pages/ErrorPage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import { TrailPage } from './pages/TrailPage'
+import { TrailsPage } from './pages/TrailsPage'
 
 // Kad stranica bude gotova, PlaceholderPage se zameni njom.
 // handle.title je naslov u kartici pregledača.
@@ -12,9 +14,9 @@ const pages = [
   { path: 'prijava', element: <PlaceholderPage />, handle: { title: 'Prijava' } },
   { path: 'registracija', element: <PlaceholderPage />, handle: { title: 'Registracija' } },
   { path: 'profil', element: <PlaceholderPage />, handle: { title: 'Moj profil' } },
-  { path: 'staze', element: <PlaceholderPage />, handle: { title: 'Staze' } },
+  { path: 'staze', element: <TrailsPage />, handle: { title: 'Staze' } },
   { path: 'staze/nova', element: <PlaceholderPage />, handle: { title: 'Nova staza' } },
-  { path: 'staze/:id', element: <PlaceholderPage />, handle: { title: 'Staza' } },
+  { path: 'staze/:id', element: <TrailPage />, handle: { title: 'Staza' } },
   { path: 'staze/:id/izmena', element: <PlaceholderPage />, handle: { title: 'Izmena staze' } },
   { path: 'moje-staze', element: <PlaceholderPage />, handle: { title: 'Moje staze' } },
   { path: 'dnevnik', element: <PlaceholderPage />, handle: { title: 'Dnevnik prelazaka' } },
