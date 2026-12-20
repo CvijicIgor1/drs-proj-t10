@@ -18,6 +18,7 @@ class Config:
 
     REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
     CLIENT_URL = os.getenv("CLIENT_URL", "http://localhost:5173")
+    MAX_CONTENT_LENGTH = 6 * 1024 * 1024
 
     MAIL_SERVER = os.getenv("MAIL_SERVER")
     MAIL_PORT = int(os.getenv("MAIL_PORT", "2525"))

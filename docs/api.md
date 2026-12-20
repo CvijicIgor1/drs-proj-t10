@@ -161,6 +161,7 @@ a klijentu se vraća samo generička poruka.
 | 429 | `too_many_requests` | `Previše zahteva.` (uz `retry_after` u sekundama) |
 | 500 | `internal_error` | `Došlo je do greške na serveru.` |
 | 503 | `service_unavailable` | `Neki servisi nisu dostupni.` (samo `/api/health`) |
+| 502 | `bad_gateway` | `Spoljni servis nije dostupan.` (npr. Cloudinary) |
 
 Rute mogu da zamene `message` i `fields` i da dodaju `retry_after` kroz
 `abort(status, description={...})`.
@@ -234,3 +235,19 @@ vratiti HTTP `413` ako ga server ili konfiguracija ograniči.
 Napomena: konkretna ruta određuje šemu, obaveznost i obradu polja, kao i šta se
 dešava sa primljenom slikom. Zajednička funkcija samo parsira `data`, validira
 ga prosleđenom Marshmallow šemom i vraća opcioni `image` fajl ruti.
+
+## Slike
+
+Slike se otpremaju na Cloudinary kroz `services/storage.py`; u kontejneru se
+ništa ne čuva. Server otvara fajl kroz Pillow, pa ekstenzija i `Content-Type`
+ne odlučuju. Dozvoljeni su JPEG, PNG i WebP do 5 MB, a ceo zahtev je ograničen
+na 6 MB.
+
+| Slučaj | HTTP | `code` |
+| --- | --- | --- |
+| Fajl nije slika ili je u drugom formatu, prazan je ili ga nema | `422` | `validation_error` (greška u `fields.image`) |
+| Slika veća od 5 MB (ili zahtev veći od 6 MB) | `413` | `payload_too_large` |
+| Cloudinary nije dostupan ili je istekao timeout (10 s) | `502` | `bad_gateway` |
+
+Folderi: `planinarska/avatars`, `planinarska/trails`, `planinarska/comments`,
+`planinarska/logs`.
