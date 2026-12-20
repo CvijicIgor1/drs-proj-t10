@@ -95,3 +95,20 @@ class UserSchema(Schema):
     role = fields.Enum(Role, by_value=True)
     image_url = fields.String(allow_none=True)
     created_at = fields.DateTime()
+    
+class PasswordChangeSchema(Schema):
+    current_password = fields.String(required=True, error_messages=MESSAGES)
+    new_password = fields.String(
+        required=True,
+        validate=_validate_password,
+        error_messages=MESSAGES,
+    )
+
+
+def profile_update_schema():
+    """RegisterSchema bez lozinke, gde su sva polja opciona (za PATCH).
+
+    Polja role i password iz zahteva se ignorišu (unknown=EXCLUDE), pa se
+    uloga ne može menjati ovim putem.
+    """
+    return RegisterSchema(partial=True, exclude=("password",))

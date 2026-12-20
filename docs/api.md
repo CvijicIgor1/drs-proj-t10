@@ -124,6 +124,45 @@ Bez tokena, sa isteklim ili odjavljenim tokenom ili tokenom obrisanog korisnika
 vraća `401` sa kodom `unauthorized`. Uloga se čita iz baze, ne iz tokena, pa
 odobrena uloga važi odmah.
 
+### `PATCH /api/users/me`
+
+Traži prijavu. Menja podatke profila: `first_name`, `last_name`, `email`,
+`birth_date`, `gender`, `country`, `street`, `street_number`. Sva polja su
+opciona, menjaju se samo poslata. Polja `role` i `password` se ignorišu, pa
+uloga ne može da se menja ovim putem. Imejl se čuva malim slovima.
+
+```json
+{ "first_name": "Jelena", "country": "Hrvatska" }
+```
+
+Uspeh, HTTP `200`: korisnik (isti oblik kao `GET /api/users/me`). Greške:
+`422` za neispravna polja, `409` ako je imejl zauzet.
+
+### `PUT /api/users/me/password`
+
+Traži prijavu. Menja lozinku. Trenutna lozinka mora da bude ispravna.
+
+```json
+{ "current_password": "Lozinka123", "new_password": "NovaLozinka1" }
+```
+
+Uspeh, HTTP `204`, bez tela. Pogrešna trenutna lozinka vraća `422` sa greškom u
+`fields.current_password` (ne `401`, jer `401` znači da token nije važeći).
+Nova lozinka ima najmanje 8 karaktera i najviše 72 bajta.
+
+### `PUT /api/users/me/avatar`
+
+Traži prijavu. `multipart/form-data` sa slikom u polju `image` (JPEG, PNG ili
+WebP do 5 MB). Uspeh, HTTP `200`: korisnik sa novim `image_url`. Stara slika se
+briše sa Cloudinary-ja. Greške: `422` (nije slika ili nema polja `image`),
+`413` (prevelika), `415` (telo nije `multipart/form-data`), `502` (Cloudinary
+nije dostupan).
+
+### `DELETE /api/users/me/avatar`
+
+Traži prijavu. Uklanja sliku profila (`image_url` postaje `null`). HTTP `204`,
+bez tela; isto važi i kad slike nema.
+
 ## Greške
 
 Greške imaju isti JSON oblik:
@@ -160,8 +199,8 @@ a klijentu se vraća samo generička poruka.
 | 422 | `validation_error` | `Podaci nisu ispravni.` |
 | 429 | `too_many_requests` | `Previše zahteva.` (uz `retry_after` u sekundama) |
 | 500 | `internal_error` | `Došlo je do greške na serveru.` |
-| 503 | `service_unavailable` | `Neki servisi nisu dostupni.` (samo `/api/health`) |
 | 502 | `bad_gateway` | `Spoljni servis nije dostupan.` (npr. Cloudinary) |
+| 503 | `service_unavailable` | `Neki servisi nisu dostupni.` (samo `/api/health`) |
 
 Rute mogu da zamene `message` i `fields` i da dodaju `retry_after` kroz
 `abort(status, description={...})`.
