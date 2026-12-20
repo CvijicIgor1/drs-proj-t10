@@ -14,7 +14,9 @@ COMMENTS_FOLDER = "planinarska/comments"
 LOGS_FOLDER = "planinarska/logs"
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
-ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+# MPO je JPEG sa više slika u fajlu, tako snimaju neki telefoni i kamere
+JPEG_FORMATS = {"JPEG", "MPO"}
+ALLOWED_FORMATS = JPEG_FORMATS | {"PNG", "WEBP"}
 TIMEOUT_SECONDS = 10
 
 
@@ -43,12 +45,18 @@ def validate_image(file):
         with Image.open(io.BytesIO(data)) as image:
             image_format = image.format
             image.verify()
+        if image_format in JPEG_FORMATS:
+            # verify() ne otkriva presečen JPEG, pa se slika i dekodira;
+            # draft() je dekodira umanjenu, da velika fotografija ne troši memoriju
+            with Image.open(io.BytesIO(data)) as image:
+                image.draft(None, (1, 1))
+                image.load()
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError,
             Image.DecompressionBombError):
         image_format = None
 
     if image_format not in ALLOWED_FORMATS:
-        _invalid_image("Dozvoljene su slike u formatu JPEG, PNG i WebP.")
+        _invalid_image("Slika mora biti ispravan JPEG, PNG ili WebP fajl.")
 
     return data
 
@@ -79,7 +87,11 @@ def delete_image(public_id):
         result = cloudinary.uploader.destroy(
             public_id, invalidate=True, timeout=TIMEOUT_SECONDS
         )
-        return result.get("result") == "ok"
     except Exception:
         logger.warning("Brisanje slike %s nije uspelo", public_id, exc_info=True)
         return False
+
+    if result.get("result") != "ok":
+        logger.warning("Brisanje slike %s nije uspelo: %s", public_id, result)
+        return False
+    return True
