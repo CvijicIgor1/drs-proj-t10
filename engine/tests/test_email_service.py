@@ -18,6 +18,8 @@ def test_enqueue_email_adds_job_to_emails_queue_with_retries(monkeypatch):
         "Probni imejl",
         "proba",
         ime="Ana",
+        description="Podatak za šablon",
+        meta="Još jedan podatak za šablon",
     )
 
     assert result is job
@@ -25,10 +27,12 @@ def test_enqueue_email_adds_job_to_emails_queue_with_retries(monkeypatch):
     retry_factory.assert_called_once_with(max=3, interval=[10, 60, 300])
     queue.enqueue.assert_called_once_with(
         email_service.send_email_job,
-        "ana@example.com",
-        "Probni imejl",
-        "proba",
-        ime="Ana",
+        args=("ana@example.com", "Probni imejl", "proba"),
+        kwargs={
+            "ime": "Ana",
+            "description": "Podatak za šablon",
+            "meta": "Još jedan podatak za šablon",
+        },
         retry=retry,
     )
 

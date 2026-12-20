@@ -34,10 +34,8 @@ def enqueue_email(to, subject, template, **data):
         queue = Queue("emails", connection=rq_redis)
         return queue.enqueue(
             send_email_job,
-            to,
-            subject,
-            template,
-            **data,
+            args=(to, subject, template),
+            kwargs=data,
             retry=Retry(max=3, interval=[10, 60, 300]),
         )
     except Exception:
