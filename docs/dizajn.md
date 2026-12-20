@@ -5,7 +5,8 @@ pre pravljenja nove stranice. Slike su u `docs/dizajn/`.
 
 Slike pokazuju **izgled**, a ne spisak funkcionalnosti. Podaci na njima su
 izmišljeni. Šta stranica sadrži i kako radi određuje issue; ako se slika i issue
-razlikuju, važi issue.
+razlikuju, važi issue. Slike ekrana imaju staru zelenu, stari znak i stara dugmad:
+sa njih se uzima raspored, a boje, znak i dugmad iz ovog teksta.
 
 Primeri gotovih komponenti su na `/razvoj/komponente` (samo u razvoju).
 
@@ -27,14 +28,14 @@ Primeri gotovih komponenti su na `/razvoj/komponente` (samo u razvoju).
 
 | Klasa | Vrednost | Upotreba |
 | --- | --- | --- |
-| `primary` | `#1C6A50` | glavno dugme, linkovi, brojevi deonica |
-| `primary-dark` | `#12483A` | hover glavnog dugmeta, podnožje |
+| `primary` | `#2A5530` | glavno dugme, linkovi, brojevi deonica |
+| `primary-dark` | `#14291A` | hover glavnog dugmeta, podnožje |
 | `accent` | `#F5BE4B` | zastavica, srce i zvezdice kad su izabrani, aktivan link |
 | `star` | `#C98410` | zvezdica uz prosečnu ocenu, ivica zvezdica |
 | `foreground` | `#1B2B2A` | tekst |
 | `muted-foreground` | `#566563` | sporedni tekst |
-| `muted` | `#EAF3EF` | blago obojene celine, prazno stanje |
-| `border`, `input` | `#DCE5E2`, `#82928E` | linije, ivice polja |
+| `muted` | `#EFF4ED` | blago obojene celine, prazno stanje |
+| `border`, `input` | `#DDE5DB`, `#83917F` | linije, ivice polja |
 | `destructive`, `-soft`, `-dark` | `#B4501C`, `#FCE9DD`, `#7C3510` | brisanje, greška: podloga i tekst |
 
 Svaki **tip staze** ima svoj par boja. Nazivi prate enum `TrailType`:
@@ -66,10 +67,10 @@ kodu, kao `` `bg-${tip}` ``.
 
 ![Logo](dizajn/logo.jpg)
 
-`<Logo size={36} />` iz `components/Logo.jsx`. Planina ima boju teksta
-(`text-primary` na svetlom, bela na tamnom), a zastavica je uvek `accent`.
-Ne menjaj oblik i ne dodaj senku ili okvir. Za 16 px postoji pojednostavljen
-znak, `client/public/favicon.svg`.
+`<Logo size={36} />` iz `components/Logo.jsx`. Znak ima boju teksta
+(`text-primary` na svetlom, beo na tamnom), a strana vrha u senci je ista boja,
+samo providnija. Ne menjaj oblik i ne dodaj senku ili okvir. Ikonica u kartici
+pregledača je beli znak na zelenoj podlozi, `client/public/favicon.svg`.
 
 ## Kartica staze (#15, koriste je i #18 i #25)
 
@@ -146,6 +147,7 @@ obaveštenja (#22) i stranica autora (#25) nisu nacrtani. Pravi ih ovako:
 | Potreba | Komponenta |
 | --- | --- |
 | dugme, link kao dugme | `ui/button`, uz `asChild` za `Link`; `loading` dok traje slanje |
+| dugme na fotografiji ili tamnoj podlozi | `ui/button`: glavno `variant="light"` (belo), sporedno `variant="glass"` (providno) |
 | polje, višeredno polje, izbor | `TextField`, `TextField multiline`, `SelectField` |
 | slika | `ImagePicker` |
 | potvrda, forma u prozoru | `Modal` |

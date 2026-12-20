@@ -18,20 +18,20 @@
   --card-foreground: #1b2b2a;
   --popover: #ffffff;
   --popover-foreground: #1b2b2a;
-  --primary: #1c6a50;
-  --primary-dark: #12483a;
+  --primary: #2a5530;
+  --primary-dark: #14291a;
   --primary-foreground: #ffffff;
-  --secondary: #e3eeea;
-  --secondary-foreground: #12483a;
-  --muted: #eaf3ef;
+  --secondary: #e5eee3;
+  --secondary-foreground: #14291a;
+  --muted: #eff4ed;
   --muted-foreground: #566563;
   --accent: #f5be4b;
   --accent-foreground: #1b2b2a;
   --destructive: #b4501c;
   --destructive-dark: #7c3510;
   --destructive-soft: #fce9dd;
-  --border: #dce5e2;
-  --input: #82928e;
+  --border: #dde5db;
+  --input: #83917f;
   --ring: #f5be4b;
   --radius: 0.75rem;
 }
@@ -70,8 +70,8 @@
 
 @theme {
   /* Podloga i zatamnjenje fotografije šume. */
-  --color-forest: #16301f;
-  --color-scrim: #081c12;
+  --color-forest: #14291a;
+  --color-scrim: #0a1a0e;
   --color-sun: #fff6c4;
   --color-mist: #f0fae2;
 
@@ -89,8 +89,8 @@
   --color-jednosmerna-ink: #7c3510;
   --color-star: #c98410;
 
-  --shadow-lift: 0 8px 18px rgb(18 72 58 / 18%);
-  --shadow-float: 0 18px 40px rgb(18 72 58 / 22%);
+  --shadow-lift: 0 8px 18px rgb(20 41 26 / 18%);
+  --shadow-float: 0 18px 40px rgb(20 41 26 / 22%);
 }
 
 @layer base {

@@ -1,8 +1,4 @@
-const MOUNTAIN =
-  'M8.5 58Q2.5 58 5.6 52.5L26.8 18.6Q30 13.6 33.2 18.6L41.6 32.2L44.6 28Q47.6 24 50.3 28.3L60.2 52.5Q62.3 58 56.5 58Z' +
-  'M20 58C20 48 37 47.5 36 41.3C35 35.5 25.3 36.5 26.3 30C27 26 30 24.5 30 20C31.3 25 30.6 26.5 30.8 29.5C31.2 34 43.8 33.5 43.8 41.8C43.8 50 33.5 50 35 58Z'
-
-/** Znak bez imena. Planina ima boju teksta, zastavica je uvek medno žuta. */
+/** Znak bez imena. Ima boju teksta, a strana vrha u senci je ista boja, samo providnija. */
 export function Logo({ size = 36 }) {
   return (
     <svg
@@ -13,9 +9,9 @@ export function Logo({ size = 36 }) {
       fill="currentColor"
       style={{ flex: 'none' }}
     >
-      <path d="M30 19V4.5" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
-      <path d="M31.4 4L46 9.2L31.4 14.4Z" className="fill-accent" />
-      <path d={MOUNTAIN} fillRule="evenodd" />
+      <path d="M27 9L2 55H24L33 37Z" />
+      <path d="M27 9L33 37L24 55H52Z" opacity="0.55" />
+      <path d="M47.6 29.5L43.7 36.5L53.8 55H62Z" />
     </svg>
   )
 }

@@ -15,12 +15,12 @@ export function HomePage() {
             Staze koje su prošli i ocenili drugi planinari.
           </p>
           <div className="mt-7 flex animate-rise flex-wrap gap-3 [animation-delay:400ms]">
-            <Button asChild>
+            <Button asChild variant="light">
               <Link to="/staze" viewTransition>
                 Pogledaj staze
               </Link>
             </Button>
-            <Button asChild variant="outline">
+            <Button asChild variant="glass">
               <Link to="/registracija" viewTransition>
                 Napravi nalog
               </Link>
