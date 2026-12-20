@@ -6,7 +6,8 @@ pre pravljenja nove stranice. Slike su u `docs/dizajn/`.
 Slike pokazuju **izgled**, a ne spisak funkcionalnosti. Podaci na njima su
 izmišljeni. Šta stranica sadrži i kako radi određuje issue; ako se slika i issue
 razlikuju, važi issue. Slike ekrana imaju staru zelenu, stari znak i stara dugmad:
-sa njih se uzima raspored, a boje, znak i dugmad iz ovog teksta.
+sa njih se uzima raspored, a boje, znak i dugmad iz ovog teksta. Na slikama su i
+stare šarene boje tipova i podataka o stazi, koje se više ne koriste.
 
 Primeri gotovih komponenti su na `/razvoj/komponente` (samo u razvoju).
 
@@ -38,19 +39,9 @@ Primeri gotovih komponenti su na `/razvoj/komponente` (samo u razvoju).
 | `border`, `input` | `#DDE5DB`, `#83917F` | linije, ivice polja |
 | `destructive`, `-soft`, `-dark` | `#B4501C`, `#FCE9DD`, `#7C3510` | brisanje, greška: podloga i tekst |
 
-Svaki **tip staze** ima svoj par boja. Nazivi prate enum `TrailType`:
-
-| Tip | Podloga i tekst |
-| --- | --- |
-| `uspon_na_vrh` | `bg-uspon-na-vrh text-uspon-na-vrh-ink` |
-| `grebenska` | `bg-grebenska text-grebenska-ink` |
-| `uz_reku` | `bg-uz-reku text-uz-reku-ink` |
-| `kruzna` | `bg-kruzna text-kruzna-ink` |
-| `jednosmerna` | `bg-jednosmerna text-jednosmerna-ink` |
-| `ostalo` | `bg-secondary text-secondary-foreground` |
-
-Klase napiši cele, u mapi po tipu. Tailwind ne pronalazi klase sastavljene u
-kodu, kao `` `bg-${tip}` ``.
+Tipovi staza nemaju svoje boje: oznaka tipa je `bg-secondary text-secondary-foreground`,
+a tip se vidi iz teksta. Naglašeno je samo ono što je izabrano ili važno, zelenom
+(`primary`).
 
 ## Oblik i tekst
 
@@ -78,8 +69,8 @@ pregledača je beli znak na zelenoj podlozi, `client/public/favicon.svg`.
 
 Od vrha ka dnu:
 
-1. Fotografija `aspect-4/3`, zaobljena samo gore. Levo gore je oznaka tipa u boji
-   tipa, desno gore belo okruglo dugme sa srcem.
+1. Fotografija `aspect-4/3`, zaobljena samo gore. Levo gore je oznaka tipa,
+   desno gore belo okruglo dugme sa srcem.
 2. Naziv (`text-lg font-bold`) i desno zvezdica sa prosekom.
 3. Masiv i težina, pa dužina, uspon i trajanje, u `text-muted-foreground`.
 
@@ -87,8 +78,10 @@ Od vrha ka dnu:
 - Cela kartica vodi na stazu, ali je srce posebno dugme, van linka.
 - Hover: kartica se podigne (`-translate-y-1.5`, `shadow-lift`), a slika blago
   uveća (`scale-105`).
-- Filter po tipu je red dugmadi u bojama tipova. Izabrano dugme ima tamniju
-  ivicu i `aria-pressed`.
+- Filter po tipu je red belih dugmadi sa ivicom. Izabrano je zeleno (`primary`) i
+  ima `aria-pressed`.
+- Filteri važe odmah, bez dugmeta za pretragu. „Poništi filtere“ se vidi samo kad
+  je neki izabran.
 
 ## Početna (#25)
 
@@ -108,7 +101,7 @@ traka sa poljima u redu, koja se na telefonu slažu jedno ispod drugog.
 1. Link „Sve staze“, pa velika fotografija (460 px, na telefonu 290 px,
    `rounded-2xl`).
 2. Oznaka tipa, naziv (`h1`), pa ocena, broj ocena, masiv i autor u jednom redu.
-3. Pet obojenih polja: dužina, uspon, najviša tačka, trajanje, težina. Vrednost je
+3. Pet polja na `bg-muted`, sa vrednošću u `text-primary`: dužina, uspon, najviša tačka, trajanje, težina. Vrednost je
    velika (`text-[28px] font-extrabold tabular-nums`), naziv ispod nje.
 4. Levo su **deonice** kao numerisana lista sa uspravnom linijom, pa komentari.
    Desno je bela kartica sa omiljenim, praćenjem i ocenom. Na telefonu ide ispod.
@@ -154,6 +147,9 @@ obaveštenja (#22) i stranica autora (#25) nisu nacrtani. Pravi ih ovako:
 | kratka poruka posle radnje | `toast` iz `sonner` |
 | učitavanje, nema podataka, greška | `Loading`, `EmptyState`, `ErrorMessage` |
 | stranice liste | `Pagination` |
+| celina stranice koja sme da padne sama | `PageSection` |
+| poziv ka serveru pri otvaranju stranice | `useApi` iz `src/hooks` |
+| staze u karticama | `TrailGrid` i `TrailCard` iz `src/features/trails` |
 
 Ikonice su iz `lucide-react`. Dugme samo sa ikonicom mora imati `aria-label`.
 
