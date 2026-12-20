@@ -38,7 +38,7 @@
 
   worker:
     build: ./engine
-    command: python worker.py
+    command: python -m app.workers.jobs
     env_file: .env
     depends_on:
       engine: { condition: service_healthy }

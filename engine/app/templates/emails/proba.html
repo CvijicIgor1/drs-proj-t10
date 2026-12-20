@@ -1,0 +1,7 @@
+{% extends "emails/_base.html" %}
+{% block title %}Probni imejl{% endblock %}
+{% block content %}
+  <h1>Zdravo, {{ ime }}!</h1>
+  <p>Ovo je probni imejl. Slova č, ć, š, đ i ž treba da se prikažu ispravno.</p>
+  {% if poruka %}<div>{{ poruka }}</div>{% endif %}
+{% endblock %}
