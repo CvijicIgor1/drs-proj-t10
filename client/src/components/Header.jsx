@@ -63,23 +63,25 @@ export function Header({ overlay = false }) {
         <div className="flex shrink-0 items-center gap-2">
           <Button
             asChild
-            variant="ghost"
+            variant={overlay ? 'glass' : 'ghost'}
             size="icon"
-            className={cn(
-              'group bg-muted text-foreground',
-              overlay && 'bg-white hover:bg-white hover:text-primary',
-            )}
+            className={cn('group', !overlay && 'bg-muted text-foreground')}
           >
             <NavLink to="/obavestenja" viewTransition aria-label="Obaveštenja">
               <Bell aria-hidden="true" className="group-hover:animate-ring" />
             </NavLink>
           </Button>
-          <Button asChild className="hidden lg:inline-flex">
+          <Button
+            asChild
+            variant={overlay ? 'light' : 'default'}
+            className="hidden lg:inline-flex"
+          >
             <Link to="/prijava" viewTransition>
               Prijavi se
             </Link>
           </Button>
           <Button
+            variant={overlay ? 'light' : 'default'}
             size="icon"
             className="lg:hidden"
             aria-label="Meni"

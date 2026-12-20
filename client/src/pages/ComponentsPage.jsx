@@ -102,6 +102,10 @@ export function ComponentsPage() {
           <Button loading>Čuvanje</Button>
           <Button disabled>Onemogućeno</Button>
         </div>
+        <div className="flex w-fit flex-wrap gap-3 rounded-2xl bg-forest p-5">
+          <Button variant="light">Glavno na fotografiji</Button>
+          <Button variant="glass">Sporedno na fotografiji</Button>
+        </div>
       </Section>
 
       <Section title="Forma">
