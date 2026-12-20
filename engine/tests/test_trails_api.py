@@ -6,10 +6,10 @@ from unittest.mock import Mock
 import pytest
 from flask_jwt_extended import create_access_token
 
-import app.services.trail_service as trail_service
 from app.models import Massif, Trail
 from app.models.users import User
 from app.repositories.trail_repository import TrailRepository
+from app.services import storage
 from app.utils import auth as auth_utils
 from tests.factories import (
     make_comment, make_favorite, make_massif, make_rating, make_trail, make_user,
@@ -32,8 +32,8 @@ def images(monkeypatch):
     def fake_delete(public_id):
         calls["deleted"].append(public_id)
 
-    monkeypatch.setattr(trail_service, "upload_image", fake_upload)
-    monkeypatch.setattr(trail_service, "delete_image", fake_delete)
+    monkeypatch.setattr(storage, "upload_image", fake_upload)
+    monkeypatch.setattr(storage, "delete_image", fake_delete)
     return calls
 
 
@@ -179,12 +179,31 @@ def test_only_author_role_can_create(api, massif_ids, images, who):
     assert images["uploaded"] == []
 
 
-def test_image_is_required_on_create(api, massif_ids, images):
+def test_image_is_required_on_create(api, massif_ids):
     response = api("POST", "/api/trails", who="autor",
                    **multipart(valid_payload(massif_ids["stara"]), with_image=False))
 
     assert response.status_code == 422
     assert "image" in response.get_json()["error"]["fields"]
+
+
+def test_file_that_is_not_image_is_rejected(api, massif_ids):
+    # Bez zamene servisa za slike: multipart() šalje tekst pod imenom staza.jpg
+    response = api("POST", "/api/trails", who="autor", **multipart(valid_payload(massif_ids["stara"])))
+
+    assert response.status_code == 422
+    assert "image" in response.get_json()["error"]["fields"]
+    assert api("GET", "/api/trails", who="autor").get_json()["total"] == 0
+
+
+def test_unavailable_image_service_returns_502(api, massif_ids, monkeypatch):
+    monkeypatch.setattr(storage, "validate_image", lambda file: b"slika")
+    monkeypatch.setattr(storage.cloudinary.uploader, "upload", Mock(side_effect=TimeoutError))
+
+    response = api("POST", "/api/trails", who="autor", **multipart(valid_payload(massif_ids["stara"])))
+
+    assert response.status_code == 502
+    assert api("GET", "/api/trails", who="autor").get_json()["total"] == 0
 
 
 @pytest.mark.parametrize("change, field", [
@@ -313,6 +332,18 @@ def test_owner_replaces_image_and_old_one_is_deleted(api, massif_ids, images, cr
     assert response.status_code == 200
     assert response.get_json()["image_url"] == "https://img.test/2.jpg"
     assert images["deleted"] == ["trails/1"]
+
+
+def test_invalid_new_image_changes_nothing(api, massif_ids, created, monkeypatch):
+    monkeypatch.undo()  # prava provera slike umesto zamene iz `images`
+    monkeypatch.setattr(auth_utils, "redis_client", Mock(exists=Mock(return_value=0)))
+
+    response = api("PUT", f"/api/trails/{created['id']}", who="autor",
+                   **multipart(valid_payload(massif_ids["stara"], name="Novo ime")))
+
+    assert response.status_code == 422
+    body = api("GET", f"/api/trails/{created['id']}", who="autor").get_json()
+    assert (body["name"], body["image_url"]) == (created["name"], created["image_url"])
 
 
 @pytest.mark.parametrize("who", ["drugi_autor", "admin", "planinar"])

@@ -276,7 +276,7 @@ nepoznata se ignorišu. Autor je uvek prijavljeni korisnik.
 Uspeh, HTTP `201`: staza kao u `GET /api/trails/<id>`, sa zaglavljem `Location`.
 
 Greške: `403` ako uloga nije `autor`, `422` za neispravna polja, nepostojeći
-masiv ili sliku koja nedostaje.
+masiv ili neispravnu sliku. Greške za sliku su u poglavlju Slike.
 
 ### `PUT /api/trails/<id>`
 
@@ -285,7 +285,7 @@ administratoru. Prima isto telo kao `POST`, pa se šalju sva polja, a `steps`
 zamenjuje sve postojeće deonice. Slika je opciona: bez nje ostaje stara, pa
 telo može biti i običan JSON.
 
-Uspeh, HTTP `200`: izmenjena staza. Greške: `403`, `404` i `422`.
+Uspeh, HTTP `200`: izmenjena staza. Greške: `403`, `404`, `422` i greške za sliku.
 
 ### `DELETE /api/trails/<id>`
 

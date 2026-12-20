@@ -2,8 +2,6 @@
 
 Servis ne piše upite, to rade repozitorijumi.
 """
-import logging
-
 from flask import abort
 from marshmallow import ValidationError
 
@@ -14,11 +12,7 @@ from ..repositories.rating_repository import RatingRepository
 from ..repositories.trail_repository import TrailRepository
 from ..repositories.user_trail_link_repository import FavoriteRepository
 from ..utils.db import transaction
-from ..utils.privremeno import delete_image, upload_image  # TODO(#7): services/storage.py
-
-logger = logging.getLogger(__name__)
-
-TRAIL_IMAGE_FOLDER = "planinarska/trails"
+from . import storage
 
 # Polja koja se prepisuju iz validiranih podataka u model (deonice idu posebno)
 _TRAIL_FIELDS = (
@@ -75,11 +69,9 @@ class TrailService:
     # --- izmene ---
 
     def create(self, user, data, image):
-        if not image:
-            raise ValidationError({"image": ["Slika je obavezna."]})
         self._check_massif(data["massif_id"])
 
-        url, public_id = upload_image(image, TRAIL_IMAGE_FOLDER)
+        url, public_id = storage.upload_image(image, storage.TRAILS_FOLDER)
         try:
             with transaction():
                 trail = Trail(author_id=user.id, image_url=url, image_public_id=public_id)
@@ -88,7 +80,7 @@ class TrailService:
                 self.trails.replace_steps(trail, data["steps"])
         except Exception:
             # Upis nije uspeo, pa već otpremljena slika ne pripada nijednoj stazi
-            self._delete_image_quietly(public_id)
+            storage.delete_image(public_id)
             raise
         return self.get(trail.id)
 
@@ -99,7 +91,7 @@ class TrailService:
         old_public_id = trail.image_public_id
         new_url = new_public_id = None
         if image:
-            new_url, new_public_id = upload_image(image, TRAIL_IMAGE_FOLDER)
+            new_url, new_public_id = storage.upload_image(image, storage.TRAILS_FOLDER)
 
         try:
             with transaction():
@@ -108,12 +100,12 @@ class TrailService:
                     trail.image_url, trail.image_public_id = new_url, new_public_id
                 self.trails.replace_steps(trail, data["steps"])
         except Exception:
-            self._delete_image_quietly(new_public_id)
+            storage.delete_image(new_public_id)
             raise
 
         # Stara slika se briše tek kada je nova sigurno sačuvana (#7, tačka 4)
         if image:
-            self._delete_image_quietly(old_public_id)
+            storage.delete_image(old_public_id)
         return self.get(trail_id)
 
     def delete(self, user, trail_id):
@@ -126,7 +118,7 @@ class TrailService:
             self.trails.delete(trail)
 
         for public_id in public_ids:
-            self._delete_image_quietly(public_id)
+            storage.delete_image(public_id)
 
     # --- pomoćne ---
 
@@ -144,13 +136,3 @@ class TrailService:
     def _apply(trail, data):
         for field in _TRAIL_FIELDS:
             setattr(trail, field, data[field])
-
-    @staticmethod
-    def _delete_image_quietly(public_id):
-        """Slika koja ostane na Cloudinary-ju ne sme da obori zahtev, samo ide u log."""
-        if not public_id:
-            return
-        try:
-            delete_image(public_id)
-        except Exception:
-            logger.exception("Brisanje slike %s nije uspelo", public_id)
