@@ -5,6 +5,7 @@ from flask.cli import with_appcontext
 
 from .models.users import Gender, Role, User
 from .repositories.users import UserRepository
+from .seed import USERS, report_lines, seed_database
 from .utils.db import transaction
 
 
@@ -41,3 +42,19 @@ def create_admin(email, password, first_name, last_name):
     with transaction():
         users.add(admin)
     click.echo(f"Administrator {admin.email} je napravljen.")
+
+
+@click.command("seed")
+@click.option("--password", default="Lozinka123", show_default=True,
+              help="Lozinka novih probnih naloga.")
+@with_appcontext
+def seed_command(password):
+    """Puni bazu probnim podacima. Može da se ponovi bez duplikata."""
+    seed_database(password)
+
+    click.echo("Probni podaci su upisani. Nalozi:")
+    for user in USERS:
+        click.echo(f"  {user['email']} ({user['role'].value})")
+    click.echo(f"Lozinka novih naloga: {password}\n")
+    for line in report_lines():
+        click.echo(line)

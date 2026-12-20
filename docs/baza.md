@@ -35,3 +35,163 @@ Pri dodavanju nove tabele dopuni i skup `TABLES` u
   novo. Ni `db check` ni testovi ne hvataju promenu sadržaja ograničenja.
 - Ne uvozi modele aplikacije u migraciju, jer se menjaju, a stara migracija
   mora uvek da radi isto.
+
+## ER dijagram
+
+```mermaid
+erDiagram
+    users ||--o{ role_requests : "podnosi"
+    users |o--o{ role_requests : "odlučuje"
+    users ||--o{ trails : "objavljuje"
+    massifs ||--o{ trails : "sadrži"
+    trails ||--o{ trail_steps : "ima deonice"
+    users ||--o{ ratings : "ocenjuje"
+    trails ||--o{ ratings : "dobija"
+    users ||--o{ favorites : "čuva"
+    trails ||--o{ favorites : "u omiljenim"
+    users ||--o{ follows : "prati"
+    trails ||--o{ follows : "praćena"
+    users ||--o{ comments : "piše"
+    trails ||--o{ comments : "ima"
+
+    users {
+        int id PK
+        varchar first_name
+        varchar last_name
+        varchar email UK
+        varchar password_hash
+        date birth_date
+        varchar gender "enum"
+        varchar country
+        varchar street
+        varchar street_number
+        varchar role "enum, podrazumevano planinar"
+        varchar image_url "NULL"
+        varchar image_public_id "NULL"
+        timestamptz created_at
+    }
+    role_requests {
+        int id PK
+        int user_id FK
+        varchar status "enum, podrazumevano na_cekanju"
+        text rejection_reason "NULL"
+        int decided_by FK "NULL"
+        timestamptz decided_at "NULL"
+        timestamptz created_at
+    }
+    massifs {
+        int id PK
+        varchar name UK
+    }
+    trails {
+        int id PK
+        int author_id FK
+        int massif_id FK
+        varchar name
+        varchar trail_type "enum"
+        varchar difficulty "enum"
+        numeric length_km
+        int elevation_gain_m
+        int peak_elevation_m
+        numeric peak_lat
+        numeric peak_lon
+        varchar_array seasons
+        varchar start_time_of_day "enum"
+        int duration_min
+        int group_size_min
+        int group_size_max
+        varchar_array equipment
+        varchar image_url
+        varchar image_public_id "NULL"
+        boolean is_marked
+        boolean has_water_source
+        boolean has_mountain_hut
+        boolean is_kid_friendly
+        boolean pets_allowed
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    trail_steps {
+        int id PK
+        int trail_id FK
+        int position
+        varchar title
+        text description
+    }
+    ratings {
+        int id PK
+        int user_id FK
+        int trail_id FK
+        int value "od 1 do 5"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    favorites {
+        int user_id PK, FK
+        int trail_id PK, FK
+        timestamptz created_at
+    }
+    follows {
+        int user_id PK, FK
+        int trail_id PK, FK
+        timestamptz created_at
+    }
+    comments {
+        int id PK
+        int trail_id FK
+        int user_id FK
+        varchar title
+        text body
+        varchar image_url "NULL"
+        varchar image_public_id "NULL"
+        timestamptz created_at
+    }
+```
+
+Kolone bez oznake `NULL` su obavezne. Ako menjaš model, uz migraciju izmeni i
+ovaj dijagram.
+
+## Tabele
+
+| Tabela | Šta čuva | Važna pravila |
+| --- | --- | --- |
+| `users` | Naloge i uloge | Imejl je jedinstven i čuva se malim slovima, a lozinka samo kao bcrypt heš |
+| `role_requests` | Zahteve za ulogu autora | Korisnik ima najviše jedan zahtev na čekanju (delimični jedinstveni indeks) |
+| `massifs` | Planinske masive | Jedinstven naziv; početnu listu upisuje prva migracija |
+| `trails` | Staze | Koordinate, dužina, trajanje, veličina grupe i sezone imaju `CHECK` ograničenja |
+| `trail_steps` | Deonice staze | Par (`trail_id`, `position`) je jedinstven, a redni broj počinje od 1 |
+| `ratings` | Ocene od 1 do 5 | Jedna ocena po korisniku i stazi |
+| `favorites` | Omiljene staze | Primarni ključ je par (`user_id`, `trail_id`) |
+| `follows` | Praćenje staza zbog obaveštenja | Primarni ključ je par (`user_id`, `trail_id`) |
+| `comments` | Komentare na stazama | Slika je opciona |
+
+Enum kolone su tekst sa `CHECK` ograničenjem, a ne PostgreSQL enum tip.
+
+## Šta se dešava pri brisanju
+
+Ova pravila sprovodi baza (`ON DELETE`), pa važe i kad se red obriše van aplikacije.
+
+| Briše se | Posledica |
+| --- | --- |
+| Korisnik | Brišu se njegove staze, zahtevi za ulogu, ocene, omiljene, praćenja i komentari (`CASCADE`) |
+| Administrator koji je odlučio o zahtevu | Zahtev ostaje, a `decided_by` postaje `NULL` (`SET NULL`) |
+| Staza | Brišu se njene deonice, ocene, omiljene, praćenja i komentari (`CASCADE`) |
+| Masiv | Brisanje nije moguće dok postoji staza u tom masivu |
+
+Baza ne briše slike sa Cloudinary-ja. To radi servis, pomoću `image_public_id`.
+
+## Probni podaci
+
+```bash
+docker compose exec engine flask --app app seed
+```
+
+Komanda upisuje administratora, dva autora, dva planinara i tri staze sa
+deonicama, ocenama, omiljenim, praćenjima i komentarima, i po jedan zahtev za
+ulogu na čekanju i odbijen. Na kraju ispisuje naloge i rezultate nekoliko upita.
+Može da se pokrene više puta: dodaje samo ono što nedostaje i ne menja
+postojeće naloge, staze i ocene.
+
+Podaci su u `engine/app/seed.py`. Podrazumevana lozinka je `Lozinka123`, a druga
+se zadaje sa `--password`. Nalozi imaju javno poznatu lozinku, pa komandu ne
+pokreći na javno dostupnom serveru.
