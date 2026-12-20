@@ -7,6 +7,7 @@ from .extensions import db, migrate, jwt, socketio, mail
 
 from . import models  # noqa: F401  (migracija vidi samo uvezene modele)
 from .routes import register_blueprints
+from .sockets import register_socket_events
 
 from .utils.errors import register_error_handlers
 
@@ -42,6 +43,9 @@ def create_app(overrides=None):
         cors_allowed_origins=client_origins,
         message_queue=app.config["REDIS_URL"],
     )
+
+    #Registracija dogadjaja za socketio se poziva ovde
+    register_socket_events(socketio)
 
     # Ovde se poziva funkcija za registrovanje blueprint-ova:
     register_blueprints(app)
