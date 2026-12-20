@@ -78,7 +78,8 @@ engine/   Flask API (Python 3.12)
   migrations/      Flask-Migrate (Alembic)
   tests/           pytest, nad pravim PostgreSQL-om
   wsgi.py, worker.py
-scripts/seed.py    punjenje baze probnim podacima
+docs/baza.md       ER dijagram, migracije i probni podaci
+docs/repozitorijumi.md  spisak repozitorijuma i primer servisa
 docs/api.md        opis API-ja (greške, paginacija, slanje slike)
 docs/dizajn.md     dogovoren izgled klijenta, slike su u docs/dizajn/
 docs/specifikacija.pdf  zvanična specifikacija zadatka
@@ -198,9 +199,10 @@ procesa testiranja istovremeno nad istom testnom bazom.
 
 ## Probni podaci
 
-Na odbranu se dolazi sa pripremljenim podacima, pa `scripts/seed.py` treba
-da puni bazu podacima za sve uloge (planinar, autor, administrator) i za sve
-funkcionalnosti. Kad dodaješ novi model ili funkcionalnost, dopuni i seed.
+Na odbranu se dolazi sa pripremljenim podacima, pa komanda
+`flask --app app seed` (`engine/app/seed.py`) treba da puni bazu podacima
+za sve uloge (planinar, autor, administrator) i za sve funkcionalnosti.
+Kad dodaješ novi model ili funkcionalnost, dopuni i seed.
 
 ## Tumačenja specifikacije
 

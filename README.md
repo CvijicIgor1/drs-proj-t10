@@ -5,6 +5,7 @@
 2. Uđi u folder: `cd drs-proj-t10`
 3. Napravi `.env`: `cp .env.example .env` i popuni vrednosti
 4. Pokreni: `docker compose up --build`
+5. Upiši probne podatke: `docker compose exec engine flask --app app seed` (nalozi i lozinka se ispišu na kraju)
 
 Klijent: http://localhost:5173
 Engine: http://localhost:5000/api/health
