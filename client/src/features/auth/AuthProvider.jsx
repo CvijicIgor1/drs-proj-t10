@@ -4,6 +4,7 @@ import { loginUser, logoutUser } from '@/api/auth'
 import { setUnauthorizedHandler } from '@/api/session'
 import { clearToken, getToken, setToken } from '@/api/token'
 import { getCurrentUser } from '@/api/users'
+import { useSocket } from '@/hooks/useSocket'
 import { AuthContext } from './authContext'
 
 /**
@@ -12,6 +13,7 @@ import { AuthContext } from './authContext'
  * nije uspela iz drugog razloga osim isteka tokena (token ostaje sačuvan).
  */
 export function AuthProvider({ children }) {
+  const { connectSocket, disconnectSocket } = useSocket()
   const [state, setState] = useState(() => ({
     user: null,
     status: getToken() ? 'loading' : 'ready',
@@ -24,11 +26,12 @@ export function AuthProvider({ children }) {
     setUnauthorizedHandler(() => {
       if (!getToken()) return
       clearToken()
+      disconnectSocket()
       setState({ user: null, status: 'ready', error: null })
       toast.info('Sesija je istekla. Prijavite se ponovo.')
     })
     return () => setUnauthorizedHandler(null)
-  }, [])
+  }, [disconnectSocket])
 
   // Pri učitavanju aplikacije proverava da li sačuvan token još važi.
   useEffect(() => {
@@ -50,9 +53,10 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (credentials) => {
     const { access_token: token, user } = await loginUser(credentials)
     setToken(token)
+    connectSocket(token)
     setState({ user, status: 'ready', error: null })
     return user
-  }, [])
+  }, [connectSocket])
 
   const logout = useCallback(async () => {
     try {
@@ -60,9 +64,10 @@ export function AuthProvider({ children }) {
     } catch {
       // Lokalni podaci se brišu i kad poziv ne uspe.
     }
+    disconnectSocket()
     clearToken()
     setState({ user: null, status: 'ready', error: null })
-  }, [])
+  }, [disconnectSocket])
 
   const refreshUser = useCallback(async () => {
     const user = await getCurrentUser()
