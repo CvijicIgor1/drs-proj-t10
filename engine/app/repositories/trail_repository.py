@@ -35,6 +35,13 @@ def _escape_like(text):
 class TrailRepository(BaseRepository[Trail]):
     model = Trail
 
+    def image_public_ids_by_author(self, author_id):
+        stmt = select(Trail.image_public_id).where(
+            Trail.author_id == author_id,
+            Trail.image_public_id.is_not(None),
+        )
+        return list(self.session.execute(stmt).scalars().all())
+
     def get_details(self, id):
         """Staza sa autorom, masivom i deonicama, ili None."""
         stmt = (

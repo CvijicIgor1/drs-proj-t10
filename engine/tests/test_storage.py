@@ -1,4 +1,5 @@
 import io
+from unittest.mock import Mock
 
 import pytest
 from flask import request
@@ -166,6 +167,23 @@ def test_delete_image_without_public_id_does_nothing(monkeypatch):
     monkeypatch.setattr(storage.cloudinary.uploader, "destroy", fake_destroy)
 
     assert storage.delete_image(None) is False
+
+
+def test_enqueue_image_deletions_uses_cleanup_queue(monkeypatch):
+    queue = Mock()
+    queue_factory = Mock(return_value=queue)
+    monkeypatch.setattr(storage, "Queue", queue_factory)
+
+    job = storage.enqueue_image_deletions(
+        [None, "planinarska/avatars/user", "planinarska/avatars/user", ""]
+    )
+
+    assert job is queue.enqueue.return_value
+    queue_factory.assert_called_once_with("cleanup", connection=storage.rq_redis)
+    queue.enqueue.assert_called_once_with(
+        storage.delete_images_job,
+        ["planinarska/avatars/user"],
+    )
 
 
 def test_max_content_length_is_6_mb(web_app):

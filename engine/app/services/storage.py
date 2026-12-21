@@ -5,6 +5,9 @@ import cloudinary
 import cloudinary.uploader
 from flask import abort
 from PIL import Image, UnidentifiedImageError
+from rq import Queue
+
+from ..extensions import rq_redis
 
 logger = logging.getLogger(__name__)
 
@@ -95,3 +98,22 @@ def delete_image(public_id):
         logger.warning("Brisanje slike %s nije uspelo: %s", public_id, result)
         return False
     return True
+
+
+def delete_images_job(public_ids):
+    """RQ posao za brisanje slika nakon uspešnog brisanja naloga."""
+    for public_id in public_ids:
+        delete_image(public_id)
+
+
+def enqueue_image_deletions(public_ids):
+    public_ids = list(dict.fromkeys(public_id for public_id in public_ids if public_id))
+    if not public_ids:
+        return None
+
+    try:
+        queue = Queue("cleanup", connection=rq_redis)
+        return queue.enqueue(delete_images_job, public_ids)
+    except Exception:
+        logger.exception("Nije moguće staviti brisanje slika u RQ red")
+        return None
