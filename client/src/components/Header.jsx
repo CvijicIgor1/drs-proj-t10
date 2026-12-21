@@ -1,23 +1,26 @@
 import { cn } from 'cn'
-import { Bell, Menu, X } from 'lucide-react'
+import { Bell, LogOut, Menu, User, X } from 'lucide-react'
 import { useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { useAuth } from '@/features/auth/useAuth'
 import { Logo } from './Logo'
 
-const MAIN_LINKS = [
-  { to: '/staze', label: 'Staze', end: true },
-  { to: '/moje-staze', label: 'Moje staze' },
-  { to: '/dnevnik', label: 'Dnevnik' },
-  { to: '/staze/nova', label: 'Dodaj stazu' },
-]
+const STAZE = { to: '/staze', label: 'Staze', end: true }
+const DNEVNIK = { to: '/dnevnik', label: 'Dnevnik' }
 
-const MOBILE_LINKS = [
-  ...MAIN_LINKS,
-  { to: '/profil', label: 'Moj profil' },
-  { to: '/prijava', label: 'Prijava' },
-  { to: '/registracija', label: 'Registracija' },
-]
+// Navigacija zavisi od uloge. Neprijavljen korisnik nema glavnih veza.
+const LINKS_BY_ROLE = {
+  planinar: [STAZE, DNEVNIK],
+  autor: [
+    STAZE,
+    { to: '/moje-staze', label: 'Moje staze' },
+    DNEVNIK,
+    { to: '/staze/nova', label: 'Dodaj stazu' },
+  ],
+  administrator: [STAZE, { to: '/admin', label: 'Administracija' }],
+}
 
 const linkClass = ({ isActive }) =>
   cn(
@@ -31,9 +34,31 @@ const mobileLinkClass = ({ isActive }) =>
 /** `overlay` postavlja zaglavlje preko fotografije na početnoj. */
 export function Header({ overlay = false }) {
   const { key } = useLocation()
+  const navigate = useNavigate()
+  const { user, status, logout } = useAuth()
   // Meni pamti na kojoj je adresi otvoren, pa se sam zatvara posle navigacije.
   const [openedAt, setOpenedAt] = useState(null)
   const menuOpen = openedAt === key
+
+  const links = user ? (LINKS_BY_ROLE[user.role] ?? []) : []
+  const isGuest = status !== 'loading' && !user
+
+  const mobileLinks = user
+    ? [...links, { to: '/profil', label: 'Moj profil' }]
+    : isGuest
+      ? [
+          { to: '/prijava', label: 'Prijava' },
+          { to: '/registracija', label: 'Registracija' },
+        ]
+      : []
+
+  const handleLogout = async () => {
+    setOpenedAt(null)
+    // Prvo se ide na početnu, da zaštićena stranica ne preusmeri na prijavu.
+    navigate('/', { replace: true })
+    await logout()
+    toast.success('Odjavljeni ste.')
+  }
 
   return (
     <header
@@ -53,7 +78,7 @@ export function Header({ overlay = false }) {
         </Link>
 
         <nav aria-label="Glavna navigacija" className="hidden gap-7 lg:flex">
-          {MAIN_LINKS.map(({ label, ...link }) => (
+          {links.map(({ label, ...link }) => (
             <NavLink key={link.to} {...link} viewTransition className={linkClass}>
               {label}
             </NavLink>
@@ -61,25 +86,60 @@ export function Header({ overlay = false }) {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
-          <Button
-            asChild
-            variant={overlay ? 'glass' : 'ghost'}
-            size="icon"
-            className={cn('group', !overlay && 'bg-muted text-foreground')}
-          >
-            <NavLink to="/obavestenja" viewTransition aria-label="Obaveštenja">
-              <Bell aria-hidden="true" className="group-hover:animate-ring" />
-            </NavLink>
-          </Button>
-          <Button
-            asChild
-            variant={overlay ? 'light' : 'default'}
-            className="hidden lg:inline-flex"
-          >
-            <Link to="/prijava" viewTransition>
-              Prijavi se
-            </Link>
-          </Button>
+          {user && (
+            <>
+              <Button
+                asChild
+                variant={overlay ? 'glass' : 'ghost'}
+                size="icon"
+                className={cn('group', !overlay && 'bg-muted text-foreground')}
+              >
+                <NavLink to="/obavestenja" viewTransition aria-label="Obaveštenja">
+                  <Bell aria-hidden="true" className="group-hover:animate-ring" />
+                </NavLink>
+              </Button>
+              <Button
+                asChild
+                variant={overlay ? 'glass' : 'outline'}
+                className="hidden lg:inline-flex"
+              >
+                <Link to="/profil" viewTransition>
+                  <User aria-hidden="true" />
+                  Moj profil
+                </Link>
+              </Button>
+              <Button
+                variant={overlay ? 'light' : 'default'}
+                className="hidden lg:inline-flex"
+                onClick={handleLogout}
+              >
+                <LogOut aria-hidden="true" />
+                Odjavi se
+              </Button>
+            </>
+          )}
+          {isGuest && (
+            <>
+              <Button
+                asChild
+                variant={overlay ? 'glass' : 'outline'}
+                className="hidden lg:inline-flex"
+              >
+                <Link to="/registracija" viewTransition>
+                  Registracija
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant={overlay ? 'light' : 'default'}
+                className="hidden lg:inline-flex"
+              >
+                <Link to="/prijava" viewTransition>
+                  Prijavi se
+                </Link>
+              </Button>
+            </>
+          )}
           <Button
             variant={overlay ? 'light' : 'default'}
             size="icon"
@@ -100,11 +160,21 @@ export function Header({ overlay = false }) {
           aria-label="Glavna navigacija"
           className="absolute inset-x-3 top-17 grid animate-in rounded-2xl bg-background px-6 py-2.5 text-foreground shadow-float duration-200 fade-in slide-in-from-top-3 lg:hidden"
         >
-          {MOBILE_LINKS.map(({ label, ...link }) => (
+          {mobileLinks.map(({ label, ...link }) => (
             <NavLink key={link.to} {...link} viewTransition className={mobileLinkClass}>
               {label}
             </NavLink>
           ))}
+          {user && (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex min-h-12 items-center gap-2 text-left font-semibold"
+            >
+              <LogOut aria-hidden="true" className="size-5" />
+              Odjavi se
+            </button>
+          )}
         </nav>
       )}
     </header>

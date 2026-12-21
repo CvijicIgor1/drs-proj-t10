@@ -1,6 +1,6 @@
 import time
 
-from flask import abort
+from flask import abort, current_app
 from flask_jwt_extended import create_access_token
 from sqlalchemy.exc import IntegrityError
 
@@ -10,7 +10,8 @@ from ..repositories.users import UserRepository
 from ..utils.db import transaction
 
 MAX_FAILED_ATTEMPTS = 3
-BLOCK_SECONDS = 15 * 60
+# Koliko dugo se pamte neuspesi. Trajanje blokade je LOGIN_BLOCK_SECONDS iz config-a.
+FAILURE_WINDOW_SECONDS = 15 * 60
 
 
 def register_user(data):
@@ -61,10 +62,12 @@ def login_user(email, password):
     user = UserRepository().get_by_email(email)
     if user is None or not _password_ok(user, password):
         failures = redis_client.incr(fail_key)
-        redis_client.expire(fail_key, BLOCK_SECONDS)
+        redis_client.expire(fail_key, FAILURE_WINDOW_SECONDS)
         if failures >= MAX_FAILED_ATTEMPTS:
-            redis_client.set(block_key, 1, ex=BLOCK_SECONDS)
-            _abort_blocked(BLOCK_SECONDS)
+            redis_client.delete(fail_key)
+            block_seconds = current_app.config["LOGIN_BLOCK_SECONDS"]
+            redis_client.set(block_key, 1, ex=block_seconds)
+            _abort_blocked(block_seconds)
         # ista poruka za mail i lozinku da se ne bi otkrivalo koji je od njih pogresan
         abort(401, description={"message": "Pogrešan imejl ili lozinka."})
 

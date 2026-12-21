@@ -1,7 +1,6 @@
-import { getCurrentUser } from '@/api/users'
-import { useApi } from './useApi'
+import { useAuth } from '@/features/auth/useAuth'
 
-/** Prijavljeni korisnik ili null. Kad #6 napravi AuthContext, čita se odatle. */
+/** Prijavljeni korisnik ili null. */
 export function useCurrentUser() {
-  return useApi(getCurrentUser).data
+  return useAuth().user
 }

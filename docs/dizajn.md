@@ -21,6 +21,8 @@ Primeri gotovih komponenti su na `/razvoj/komponente` (samo u razvoju).
 - Boja nikad nije jedini znak: uz nju ide tekst ili ikonica.
 - Na stazama su **prave fotografije**, ne ilustracije. Staza bez slike dobija
   `bg-muted` i ikonicu.
+- Korisniku se obraća sa „vi“: „Nemate nalog?“, „Unesite lozinku.“. Dugmad i
+  stavke menija su kratke, u obliku kao „Prijavi se“, „Obriši“, „Dodaj stazu“.
 - Tekst je na srpskom, latinicom. Brojevi se pišu `14,2 km`, `1.050 m`,
   `4 h 35 min`.
 - Vrednost koja ne postoji piše se rečima („Još nema ocena“), ne kao 0.
