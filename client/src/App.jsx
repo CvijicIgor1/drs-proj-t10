@@ -6,11 +6,11 @@ import { router } from './router'
 
 export default function App() {
   return (
-    <AuthProvider>
-      <SocketProvider>
+    <SocketProvider>
+      <AuthProvider>
         <RouterProvider router={router} />
         <Toaster position="bottom-right" />
-      </SocketProvider>
-    </AuthProvider>
+      </AuthProvider>
+    </SocketProvider>
   )
 }
