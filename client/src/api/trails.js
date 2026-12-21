@@ -12,3 +12,19 @@ export const deleteTrail = (id) => client.delete(`/api/trails/${id}`)
 
 export const getMassifs = (options) =>
   client.get('/api/massifs', options).then((response) => response.data.items)
+
+// Slika ide kao multipart: JSON sa podacima u polju `data`, fajl u `image` (docs/api.md).
+function trailBody(payload, image) {
+  if (!image) return payload
+  const body = new FormData()
+  body.append('data', JSON.stringify(payload))
+  body.append('image', image)
+  return body
+}
+
+export const createTrail = (payload, image) =>
+  client.post('/api/trails', trailBody(payload, image)).then(data)
+
+/** Bez nove slike ostaje stara. */
+export const updateTrail = (id, payload, image) =>
+  client.put(`/api/trails/${id}`, trailBody(payload, image)).then(data)
