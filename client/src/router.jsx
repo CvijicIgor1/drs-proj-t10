@@ -3,9 +3,11 @@ import { Layout } from './components/Layout'
 import { GuestRoute } from './features/auth/GuestRoute'
 import { ProtectedRoute } from './features/auth/ProtectedRoute'
 import { RoleRoute } from './features/auth/RoleRoute'
+import { EditTrailPage } from './pages/EditTrailPage'
 import { ErrorPage } from './pages/ErrorPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
+import { NewTrailPage } from './pages/NewTrailPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { RegisterPage } from './pages/RegisterPage'
@@ -44,8 +46,8 @@ const userPages = [
 
 // Samo autori.
 const authorPages = [
-  { path: 'staze/nova', element: <PlaceholderPage />, handle: { title: 'Nova staza' } },
-  { path: 'staze/:id/izmena', element: <PlaceholderPage />, handle: { title: 'Izmena staze' } },
+  { path: 'staze/nova', element: <NewTrailPage />, handle: { title: 'Nova staza' } },
+  { path: 'staze/:id/izmena', element: <EditTrailPage />, handle: { title: 'Izmena staze' } },
   { path: 'moje-staze', element: <PlaceholderPage />, handle: { title: 'Moje staze' } },
 ]
 
