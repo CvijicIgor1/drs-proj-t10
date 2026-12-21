@@ -77,7 +77,7 @@ export function LoginPage() {
         </Button>
       </form>
       <p className="mt-5 text-center text-muted-foreground">
-        Nemaš nalog?{' '}
+        Nemate nalog?{' '}
         <Link
           to="/registracija"
           viewTransition

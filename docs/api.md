@@ -95,8 +95,8 @@ Uspeh, HTTP `200`:
 Pogrešna lozinka i nepostojeći imejl vraćaju isti odgovor, HTTP `401`, da se ne
 bi otkrivalo ko ima nalog. Ovaj `401` znači pogrešne podatke, a ne istekao token.
 
-Posle tri neuspešna pokušaja prijava je blokirana 15 minuta (i sa ispravnom
-lozinkom). Treći neuspeh i svaki pokušaj u toku blokade vraćaju HTTP `429`, sa
+Posle tri neuspešna pokušaja prijava je blokirana 1 minut (i sa ispravnom
+lozinkom). Trajanje se menja promenljivom `LOGIN_BLOCK_MINUTES`. Treći neuspeh i svaki pokušaj u toku blokade vraćaju HTTP `429`, sa
 preostalim vremenom u sekundama u `retry_after` i u zaglavlju `Retry-After`:
 
 ```json
@@ -105,12 +105,13 @@ preostalim vremenom u sekundama u `retry_after` i u zaglavlju `Retry-After`:
     "code": "too_many_requests",
     "message": "Previše neuspešnih pokušaja prijave. Pokušajte ponovo kasnije.",
     "fields": {},
-    "retry_after": 900
+    "retry_after": 60
   }
 }
 ```
 
-Uspešna prijava briše brojač neuspeha.
+Uspešna prijava i blokada brišu brojač neuspeha, pa posle blokade korisnik opet
+ima tri pokušaja.
 
 ### `POST /api/auth/logout`
 

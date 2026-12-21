@@ -159,6 +159,38 @@ def test_three_failures_block_even_correct_password(client):
     assert blocked.get_json()["error"]["retry_after"] > 0
 
 
+def test_block_lasts_one_minute_by_default(client):
+    register(client)
+
+    for _ in range(3):
+        response = login(client, password="Pogresna1")
+
+    assert response.status_code == 429
+    assert response.get_json()["error"]["retry_after"] == 60
+    assert response.headers["Retry-After"] == "60"
+
+
+def test_block_duration_comes_from_config(client, monkeypatch):
+    monkeypatch.setitem(client.application.config, "LOGIN_BLOCK_SECONDS", 5 * 60)
+    register(client)
+
+    for _ in range(3):
+        response = login(client, password="Pogresna1")
+
+    assert response.get_json()["error"]["retry_after"] == 300
+
+
+def test_after_block_user_has_three_attempts_again(client, fake_redis):
+    register(client)
+    for _ in range(3):
+        login(client, password="Pogresna1")
+    # Blokada je istekla.
+    fake_redis.delete("login:block:ana@example.com")
+
+    assert login(client, password="Pogresna1").status_code == 401
+    assert login(client).status_code == 200
+
+
 def test_successful_login_resets_counter(client):
     register(client)
 

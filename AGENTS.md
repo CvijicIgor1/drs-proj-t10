@@ -35,7 +35,7 @@ Svaki ključ mora imati **TTL** i jasnu strategiju invalidacije:
 
 | Namena | Napomena iz specifikacije |
 | --- | --- |
-| Neuspešne prijave | posle 3 neuspeha blokada (npr. 15 min), ključ sa TTL-om |
+| Neuspešne prijave | posle 3 neuspeha blokada (`LOGIN_BLOCK_MINUTES`, podrazumevano 1 min, da se lako proveri), ključ sa TTL-om |
 | Crna lista tokena | odjavljen JWT važi kao nevažeći do svog isteka |
 | Popularne staze, top autori | invalidira se pri novoj oceni, novoj stazi, brisanju |
 | Prognoza | ključ = koordinate zaokružene na 2 decimale; TTL ~30 min + rezervna kopija ~6 h; ne invalidira se ručno, osim kad se promene koordinate vrha |

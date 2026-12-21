@@ -145,7 +145,7 @@ export function RegisterPage() {
         </Button>
       </form>
       <p className="mt-5 text-center text-muted-foreground">
-        Već imaš nalog?{' '}
+        Već imate nalog?{' '}
         <Link
           to="/prijava"
           viewTransition

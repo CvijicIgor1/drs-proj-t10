@@ -15,6 +15,8 @@ class Config:
 
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=int(os.getenv("JWT_EXPIRES_MINUTES", "60")))
+    # Blokada posle tri neuspešne prijave. Kratka je da bi se lako proverila na odbrani.
+    LOGIN_BLOCK_SECONDS = int(os.getenv("LOGIN_BLOCK_MINUTES", "1")) * 60
 
     REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
     CLIENT_URL = os.getenv("CLIENT_URL", "http://localhost:5173")
