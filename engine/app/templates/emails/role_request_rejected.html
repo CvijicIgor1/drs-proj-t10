@@ -1,0 +1,8 @@
+{% extends "emails/_base.html" %}
+{% block title %}Zahtev za ulogu autora je odbijen{% endblock %}
+{% block content %}
+  <h1>Zahtev je odbijen</h1>
+  <p>Zdravo, {{ first_name }}!</p>
+  <p>Vaš zahtev za ulogu autora je odbijen.</p>
+  <p>Razlog: {{ reason }}</p>
+{% endblock %}

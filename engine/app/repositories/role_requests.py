@@ -22,12 +22,11 @@ class RoleRequestRepository(BaseRepository[RoleRequest]):
         )
         return list(self.session.execute(stmt).scalars().all())
 
-    def list_by_status(self, status, page=1, per_page=20) -> Page[RoleRequest]:
-        stmt = (
-            select(RoleRequest)
-            .where(RoleRequest.status == status)
-            .order_by(RoleRequest.created_at, RoleRequest.id)
-        )
+    def list_by_status(self, status=None, page=1, per_page=20) -> Page[RoleRequest]:
+        stmt = select(RoleRequest)
+        if status is not None:
+            stmt = stmt.where(RoleRequest.status == status)
+        stmt = stmt.order_by(RoleRequest.created_at, RoleRequest.id)
         return self.paginate(stmt, page, per_page)
 
     def get_for_update(self, id):
