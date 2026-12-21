@@ -3,9 +3,9 @@ from types import SimpleNamespace
 
 import pytest
 from flask_jwt_extended import create_access_token, decode_token
+from flask_socketio import SocketIO
 
 from app import create_app
-from app.extensions import socketio
 from app.models import Role
 from app.sockets import events
 
@@ -30,6 +30,11 @@ def socket_setup(monkeypatch):
         "CLIENT_URL": "http://localhost:5173",
         "REDIS_URL": None,
     })
+    test_socketio = SocketIO(async_mode="threading")
+    test_socketio.init_app(app, message_queue=None)
+    events.register_events(test_socketio)
+    monkeypatch.setattr(events, "socketio", test_socketio)
+
     users = {
         1: SimpleNamespace(id=1, role=Role.PLANINAR),
         2: SimpleNamespace(id=2, role=Role.PLANINAR),
@@ -42,7 +47,7 @@ def socket_setup(monkeypatch):
         "get",
         lambda _repository, user_id: users.get(user_id),
     )
-    return app, users, redis
+    return app, users, redis, test_socketio
 
 
 def _token(app, user_id, expires_delta=None):
@@ -60,7 +65,7 @@ def _token(app, user_id, expires_delta=None):
 def test_socket_connection_rejects_invalid_or_revoked_token(
     socket_setup, token_kind
 ):
-    app, _users, redis = socket_setup
+    app, _users, redis, test_socketio = socket_setup
     auth = None
 
     if token_kind == "malformed":
@@ -75,20 +80,20 @@ def test_socket_connection_rejects_invalid_or_revoked_token(
     elif token_kind == "deleted-user":
         auth = {"token": _token(app, 99)}
 
-    socket_client = socketio.test_client(app, auth=auth)
+    socket_client = test_socketio.test_client(app, auth=auth)
     assert not socket_client.is_connected()
 
 
 def test_socket_events_are_sent_only_to_user_and_admin_rooms(socket_setup):
-    app, _users, _redis = socket_setup
+    app, _users, _redis, test_socketio = socket_setup
 
-    user_one = socketio.test_client(
+    user_one = test_socketio.test_client(
         app, auth={"token": _token(app, 1)}
     )
-    user_two = socketio.test_client(
+    user_two = test_socketio.test_client(
         app, auth={"token": _token(app, 2)}
     )
-    admin = socketio.test_client(
+    admin = test_socketio.test_client(
         app, auth={"token": _token(app, 3)}
     )
 

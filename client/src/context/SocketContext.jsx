@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { io } from 'socket.io-client'
 import { getToken } from '@/api/token'
-import { SocketContext } from './socketContext'
+import { SocketContextObject } from './socketContextObject.js'
 
 export function SocketProvider({ children }) {
   const socketRef = useRef(null)
@@ -52,5 +52,5 @@ export function SocketProvider({ children }) {
     [socket, isConnected, connectSocket, disconnectSocket],
   )
 
-  return <SocketContext.Provider value={value}>{children}</SocketContext.Provider>
+  return <SocketContextObject.Provider value={value}>{children}</SocketContextObject.Provider>
 }

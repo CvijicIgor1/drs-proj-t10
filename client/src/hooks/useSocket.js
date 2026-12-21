@@ -1,8 +1,8 @@
 import { useContext } from 'react'
-import { SocketContext } from '@/context/socketContext'
+import { SocketContextObject } from '@/context/socketContextObject.js'
 
 export function useSocket() {
-  const context = useContext(SocketContext)
+  const context = useContext(SocketContextObject)
   if (!context) {
     throw new Error('useSocket mora da se koristi unutar SocketProvider komponente.')
   }
