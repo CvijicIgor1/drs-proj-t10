@@ -1,29 +1,70 @@
 import { createBrowserRouter } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { GuestRoute } from './features/auth/GuestRoute'
+import { ProtectedRoute } from './features/auth/ProtectedRoute'
+import { RoleRoute } from './features/auth/RoleRoute'
 import { ErrorPage } from './pages/ErrorPage'
 import { HomePage } from './pages/HomePage'
+import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import { RegisterPage } from './pages/RegisterPage'
 import { TrailPage } from './pages/TrailPage'
 import { TrailsPage } from './pages/TrailsPage'
 
 // Kad stranica bude gotova, PlaceholderPage se zameni njom.
 // handle.title je naslov u kartici pregledača.
-const pages = [
+
+// Dostupno svima.
+const publicPages = [
   { index: true, element: <HomePage /> },
-  { path: 'prijava', element: <PlaceholderPage />, handle: { title: 'Prijava' } },
-  { path: 'registracija', element: <PlaceholderPage />, handle: { title: 'Registracija' } },
+  { path: '*', element: <NotFoundPage />, handle: { title: 'Stranica ne postoji' } },
+]
+
+// Samo neprijavljenima: prijavljen korisnik ide na početnu ili tražnu stranicu.
+const guestPages = [
+  {
+    element: <GuestRoute />,
+    children: [
+      { path: 'prijava', element: <LoginPage />, handle: { title: 'Prijava' } },
+      { path: 'registracija', element: <RegisterPage />, handle: { title: 'Registracija' } },
+    ],
+  },
+]
+
+// Svaki prijavljeni korisnik.
+const userPages = [
   { path: 'profil', element: <PlaceholderPage />, handle: { title: 'Moj profil' } },
   { path: 'staze', element: <TrailsPage />, handle: { title: 'Staze' } },
-  { path: 'staze/nova', element: <PlaceholderPage />, handle: { title: 'Nova staza' } },
   { path: 'staze/:id', element: <TrailPage />, handle: { title: 'Staza' } },
-  { path: 'staze/:id/izmena', element: <PlaceholderPage />, handle: { title: 'Izmena staze' } },
-  { path: 'moje-staze', element: <PlaceholderPage />, handle: { title: 'Moje staze' } },
   { path: 'dnevnik', element: <PlaceholderPage />, handle: { title: 'Dnevnik prelazaka' } },
   { path: 'obavestenja', element: <PlaceholderPage />, handle: { title: 'Obaveštenja' } },
   { path: 'autori/:id', element: <PlaceholderPage />, handle: { title: 'Autor' } },
+]
+
+// Samo autori.
+const authorPages = [
+  { path: 'staze/nova', element: <PlaceholderPage />, handle: { title: 'Nova staza' } },
+  { path: 'staze/:id/izmena', element: <PlaceholderPage />, handle: { title: 'Izmena staze' } },
+  { path: 'moje-staze', element: <PlaceholderPage />, handle: { title: 'Moje staze' } },
+]
+
+// Samo administratori.
+const adminPages = [
   { path: 'admin', element: <PlaceholderPage />, handle: { title: 'Administracija' } },
-  { path: '*', element: <NotFoundPage />, handle: { title: 'Stranica ne postoji' } },
+]
+
+const pages = [
+  ...publicPages,
+  ...guestPages,
+  {
+    element: <ProtectedRoute />,
+    children: [
+      ...userPages,
+      { element: <RoleRoute roles={['autor']} />, children: authorPages },
+      { element: <RoleRoute roles={['administrator']} />, children: adminPages },
+    ],
+  },
 ]
 
 if (import.meta.env.DEV) {
