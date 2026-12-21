@@ -295,6 +295,61 @@ zajedno sa slikama staze i komentara. Dozvoljeno samo autoru koji ju je objavio.
 
 Uspeh, HTTP `204`, bez tela. Greške: `403` i `404`.
 
+## Zahtevi za ulogu autora i administracija
+
+### `POST /api/role-requests`
+
+Traži prijavu korisnika sa ulogom `planinar`. Ne prima telo. Kreira zahtev na
+čekanju i šalje administratorima Socket.IO događaj `role_request:new`. Uspeh,
+HTTP `201`: zahtev. Ako korisnik već ima zahtev na čekanju, vraća `409`.
+
+### `GET /api/role-requests/me`
+
+Traži prijavu. Vraća sve zahteve trenutno prijavljenog korisnika, od najnovijeg
+ka najstarijem.
+
+### `GET /api/admin/role-requests?status=&page=&per_page=`
+
+Samo administrator. Lista zahteva sa paginacijom. `status` je opcioni filter:
+`na_cekanju`, `odobren` ili `odbijen`. Bez filtera vraća sve zahteve.
+
+### `POST /api/admin/role-requests/{id}/approve`
+
+Samo administrator. Odobrava zahtev i odmah menja korisnikovu ulogu u `autor`.
+Posle potvrde izmene šalje imejl korisniku i događaj `role_request:decided`.
+Već rešen zahtev vraća `409`, a nepostojeći `404`.
+
+### `POST /api/admin/role-requests/{id}/reject`
+
+Samo administrator. Zahteva JSON telo sa obaveznim razlogom:
+
+```json
+{ "reason": "Potrebno je više zabeleženih uspona." }
+```
+
+Razlog ne sme biti prazan nakon uklanjanja razmaka i može imati najviše 1000
+karaktera. Odbijanje šalje imejl sa razlogom i događaj `role_request:decided`.
+Već rešen zahtev vraća `409`, a nepostojeći `404`.
+
+### `GET /api/admin/users?q=&role=&page=&per_page=`
+
+Samo administrator. Lista korisnika sa paginacijom. `q` pretražuje ime, prezime
+i imejl, a `role` je opcioni filter: `planinar`, `autor` ili `administrator`.
+
+### `DELETE /api/admin/users/{id}`
+
+Samo administrator. Briše nalog i povezane podatke. Slike profila i staza
+zakazuju se za brisanje sa Cloudinary-ja kroz RQ nakon potvrde brisanja. HTTP
+`204`, bez tela. Administrator ne može da obriše sopstveni nalog (`409`), a
+nepostojeći korisnik vraća `404`.
+
+## Socket.IO događaji
+
+| Događaj | Primalac | Podaci |
+| --- | --- | --- |
+| `role_request:new` | administratori | `id`, `user_id`, `first_name`, `last_name`, `status`, `created_at` |
+| `role_request:decided` | korisnik koji je poslao zahtev | `id`, `status`, `reason` (`null` kod odobrenja) |
+
 ## Greške
 
 Greške imaju isti JSON oblik:
