@@ -210,6 +210,14 @@ class TrailListItemSchema(Schema):
     favorites_count = fields.Integer()
 
 
+class ViewerSchema(Schema):
+    """Stanje staze za prijavljenog korisnika (#16)."""
+
+    rating = fields.Integer(allow_none=True)
+    is_favorite = fields.Boolean()
+    is_following = fields.Boolean()
+
+
 class TrailDetailSchema(TrailListItemSchema):
     """Cela staza za stranicu staze."""
 
@@ -227,3 +235,5 @@ class TrailDetailSchema(TrailListItemSchema):
     is_kid_friendly = fields.Boolean()
     pets_allowed = fields.Boolean()
     updated_at = fields.DateTime()
+    # Popunjava TrailService.attach_viewer
+    viewer = fields.Nested(ViewerSchema)

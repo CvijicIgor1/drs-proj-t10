@@ -220,6 +220,16 @@ Traži prijavu. Vraća celu stazu: sva polja iz liste i polja iz
 `POST /api/trails`. Umesto `massif_id` vraća objekat `massif`, a svaka deonica
 u `steps` ima i `position` (od 1). Ako staza ne postoji, vraća `404`.
 
+Uz to vraća i `viewer`, stanje staze za prijavljenog korisnika. Lista staza
+ga nema.
+
+```json
+"viewer": { "rating": 4, "is_favorite": true, "is_following": false }
+```
+
+`rating` je `null` dok korisnik nije ocenio stazu. Administrator dobija
+`null` i `false`, jer ne ocenjuje, ne dodaje u omiljene i ne prati staze.
+
 ### `POST /api/trails`
 
 Dodaje stazu. Dozvoljeno samo ulozi `autor`. Šalje se kao
@@ -294,6 +304,57 @@ Briše stazu i sve što joj pripada (deonice, komentare, ocene i omiljene),
 zajedno sa slikama staze i komentara. Dozvoljeno samo autoru koji ju je objavio.
 
 Uspeh, HTTP `204`, bez tela. Greške: `403` i `404`.
+
+## Ocene, omiljene staze i praćenje
+
+Sve rute u ovom delu su dozvoljene planinaru i autoru. Administrator dobija
+`403`, a ako staza ne postoji, odgovor je `404`. `PUT` i `DELETE` mogu da se
+ponove bez greške i vraćaju novo stanje.
+
+### `PUT /api/trails/<id>/rating`
+
+Dodaje ocenu ili menja postojeću. Jedan korisnik ima jednu ocenu po stazi.
+Telo je JSON:
+
+```json
+{ "value": 4 }
+```
+
+`value` je ceo broj od 1 do 5. Uspeh, HTTP `200`:
+
+```json
+{ "rating": 4, "rating_avg": 4.33, "rating_count": 3 }
+```
+
+Greške: `403` ako autor ocenjuje svoju stazu (proverava se pre ocene),
+`422` za ocenu van opsega ili koja nije ceo broj (npr. `0`, `6`, `3.5`).
+
+### `PUT /api/trails/<id>/favorite` i `DELETE /api/trails/<id>/favorite`
+
+Dodaje stazu u omiljene, odnosno uklanja je. Autor može da doda i svoju
+stazu. Uspeh, HTTP `200`:
+
+```json
+{ "is_favorite": true, "favorites_count": 2 }
+```
+
+### `PUT /api/trails/<id>/follow` i `DELETE /api/trails/<id>/follow`
+
+Počinje ili prekida praćenje staze. Praćenje donosi obaveštenja o novim
+prelascima i upozorenja o nevremenu. Uspeh, HTTP `200`:
+
+```json
+{ "is_following": true }
+```
+
+### `GET /api/users/me/favorites?page=&per_page=`
+
+Moje omiljene staze, poslednje dodate prve. Stavke su iste kao u
+`GET /api/trails`, uz paginaciju (v. poglavlje Paginacija).
+
+### `GET /api/users/me/follows?page=&per_page=`
+
+Staze koje pratim, u istom obliku kao omiljene.
 
 ## Zahtevi za ulogu autora i administracija
 
