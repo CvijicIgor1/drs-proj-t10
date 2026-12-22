@@ -220,6 +220,16 @@ Traži prijavu. Vraća celu stazu: sva polja iz liste i polja iz
 `POST /api/trails`. Umesto `massif_id` vraća objekat `massif`, a svaka deonica
 u `steps` ima i `position` (od 1). Ako staza ne postoji, vraća `404`.
 
+Uz to vraća i `viewer`, stanje staze za prijavljenog korisnika. Lista staza
+ga nema.
+
+```json
+"viewer": { "rating": 4, "is_favorite": true, "is_following": false }
+```
+
+`rating` je `null` dok korisnik nije ocenio stazu. Administrator dobija
+`null` i `false`, jer ne ocenjuje, ne dodaje u omiljene i ne prati staze.
+
 ### `POST /api/trails`
 
 Dodaje stazu. Dozvoljeno samo ulozi `autor`. Šalje se kao
@@ -294,6 +304,100 @@ Briše stazu i sve što joj pripada (deonice, komentare, ocene i omiljene),
 zajedno sa slikama staze i komentara. Dozvoljeno samo autoru koji ju je objavio.
 
 Uspeh, HTTP `204`, bez tela. Greške: `403` i `404`.
+
+## Ocene, omiljene staze i praćenje
+
+Sve rute u ovom delu su dozvoljene planinaru i autoru. Administrator dobija
+`403`, a ako staza ne postoji, odgovor je `404`. `PUT` i `DELETE` mogu da se
+ponove bez greške i vraćaju novo stanje.
+
+### `PUT /api/trails/<id>/rating`
+
+Dodaje ocenu ili menja postojeću. Jedan korisnik ima jednu ocenu po stazi.
+Telo je JSON:
+
+```json
+{ "value": 4 }
+```
+
+`value` je ceo broj od 1 do 5. Uspeh, HTTP `200`:
+
+```json
+{ "rating": 4, "rating_avg": 4.33, "rating_count": 3 }
+```
+
+Greške: `403` ako autor ocenjuje svoju stazu (proverava se pre ocene),
+`422` za ocenu van opsega ili koja nije ceo broj (npr. `0`, `6`, `3.5`).
+
+### `PUT /api/trails/<id>/favorite` i `DELETE /api/trails/<id>/favorite`
+
+Dodaje stazu u omiljene, odnosno uklanja je. Autor može da doda i svoju
+stazu. Uspeh, HTTP `200`:
+
+```json
+{ "is_favorite": true, "favorites_count": 2 }
+```
+
+### `PUT /api/trails/<id>/follow` i `DELETE /api/trails/<id>/follow`
+
+Počinje ili prekida praćenje staze. Praćenje donosi obaveštenja o novim
+prelascima i upozorenja o nevremenu. Uspeh, HTTP `200`:
+
+```json
+{ "is_following": true }
+```
+
+### `GET /api/users/me/favorites?page=&per_page=`
+
+Moje omiljene staze, poslednje dodate prve. Stavke su iste kao u
+`GET /api/trails`, uz paginaciju (v. poglavlje Paginacija).
+
+### `GET /api/users/me/follows?page=&per_page=`
+
+Staze koje pratim, u istom obliku kao omiljene.
+
+## Komentari
+
+### `GET /api/trails/<id>/comments?page=&per_page=`
+
+Komentari staze, najnoviji prvi, uz paginaciju (v. poglavlje Paginacija).
+Dozvoljeno svakom prijavljenom korisniku. Stavka:
+
+```json
+{
+  "id": 7,
+  "trail_id": 3,
+  "title": "Odlična staza",
+  "body": "Lepo obeležena, voda na pola puta.",
+  "image_url": null,
+  "created_at": "2026-12-22T10:15:00+00:00",
+  "user": { "id": 5, "first_name": "Marko", "last_name": "Petrović", "image_url": null }
+}
+```
+
+Uz komentar se vraćaju ime i slika korisnika, bez email-a. Greška: `404`
+ako staza ne postoji.
+
+### `POST /api/trails/<id>/comments`
+
+Dodaje komentar. Dozvoljeno planinaru i autoru, i na sopstvenoj stazi;
+administrator dobija `403`. Telo je JSON `{ "title", "body" }`, ili
+`multipart/form-data` sa poljem `data` (isti JSON) i opcionom slikom `image`
+(v. poglavlje Slanje slike). Slika se čuva u folderu `comments`.
+
+- `title`: obavezan, najviše 120 karaktera
+- `body`: obavezan, najviše 2000 karaktera
+
+Razmaci na početku i kraju se uklanjaju pre provere, pa tekst samo od
+razmaka vraća `422`. Uspeh, HTTP `201`, telo je komentar u obliku iz liste.
+Greške: `404` (staza ne postoji, proverava se pre podataka), `422`,
+`413` i `502` za sliku.
+
+Posle upisa autoru staze odlazi imejl (kroz RQ red, pa nedostupan imejl
+server ne utiče na odgovor) sa imenom korisnika, nazivom staze i linkom
+`CLIENT_URL/staze/<id>` i celim tekstom komentara. HTML iz komentara se u
+imejlu prikazuje kao običan tekst. Za komentar na sopstvenu stazu imejl se
+ne šalje.
 
 ## Zahtevi za ulogu autora i administracija
 

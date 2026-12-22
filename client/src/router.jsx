@@ -7,6 +7,7 @@ import { EditTrailPage } from './pages/EditTrailPage'
 import { ErrorPage } from './pages/ErrorPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
+import { MyTrailsPage } from './pages/MyTrailsPage'
 import { NewTrailPage } from './pages/NewTrailPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProfilePage } from './pages/ProfilePage'
@@ -37,7 +38,7 @@ const guestPages = [
 
 // Svaki prijavljeni korisnik.
 const userPages = [
-    { path: 'profil', element: <ProfilePage />, handle: { title: 'Moj profil' } },
+  { path: 'profil', element: <ProfilePage />, handle: { title: 'Moj profil' } },
   { path: 'staze', element: <TrailsPage />, handle: { title: 'Staze' } },
   { path: 'staze/:id', element: <TrailPage />, handle: { title: 'Staza' } },
   { path: 'dnevnik', element: <PlaceholderPage />, handle: { title: 'Dnevnik prelazaka' } },
@@ -49,7 +50,11 @@ const userPages = [
 const authorPages = [
   { path: 'staze/nova', element: <NewTrailPage />, handle: { title: 'Nova staza' } },
   { path: 'staze/:id/izmena', element: <EditTrailPage />, handle: { title: 'Izmena staze' } },
-  { path: 'moje-staze', element: <PlaceholderPage />, handle: { title: 'Moje staze' } },
+]
+
+// Planinari i autori: omiljene i praćene staze. Administrator ih nema.
+const hikerPages = [
+  { path: 'moje-staze', element: <MyTrailsPage />, handle: { title: 'Moje staze' } },
 ]
 
 // Samo administratori.
@@ -68,6 +73,7 @@ const pages = [
     element: <ProtectedRoute />,
     children: [
       ...userPages,
+      { element: <RoleRoute roles={['planinar', 'autor']} />, children: hikerPages },
       { element: <RoleRoute roles={['autor']} />, children: authorPages },
       { element: <RoleRoute roles={['administrator']} />, children: adminPages },
     ],

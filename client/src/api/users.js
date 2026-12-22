@@ -25,6 +25,15 @@ export const uploadAvatar = (file) => {
 
 export const removeAvatar = () => client.delete('/api/users/me/avatar')
 
+/** Moje omiljene staze, poslednje dodate prve; stavke su kao u listi staza. */
+export const getFavorites = (params, options) =>
+  client.get('/api/users/me/favorites', { ...options, params }).then(data)
+
+/** Staze koje pratim, u istom obliku kao omiljene. */
+export const getFollows = (params, options) =>
+  client.get('/api/users/me/follows', { ...options, params }).then(data)
+
+
 export const getMyRoleRequests = (options) =>
   client.get('/api/role-requests/me', options).then(data).then((response) => response.items)
 

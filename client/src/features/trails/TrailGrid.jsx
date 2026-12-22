@@ -1,6 +1,7 @@
 import { TrailCard } from './TrailCard'
 
-export function TrailGrid({ trails }) {
+/** `renderAction(trail)` daje dugme u uglu kartice (npr. uklanjanje iz omiljenih). */
+export function TrailGrid({ trails, renderAction }) {
   return (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(330px,100%),1fr))] gap-7">
       {trails.map((trail, index) => (
@@ -9,7 +10,7 @@ export function TrailGrid({ trails }) {
           className="animate-enter"
           style={{ animationDelay: `${index * 80}ms` }}
         >
-          <TrailCard trail={trail} />
+          <TrailCard trail={trail} action={renderAction?.(trail)} />
         </li>
       ))}
     </ul>
