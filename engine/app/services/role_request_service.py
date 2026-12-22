@@ -118,10 +118,12 @@ def delete_user(admin, user_id):
         abort(404, description={"message": "Korisnik ne postoji."})
 
     from ..repositories.trail_repository import TrailRepository
+    from ..repositories.comment_repository import CommentRepository
     from . import storage
 
     public_ids = [user.image_public_id]
     public_ids.extend(TrailRepository().image_public_ids_by_author(user_id))
+    public_ids.extend(CommentRepository().image_public_ids_for_user(user_id))
 
     with transaction():
         users.delete(user)

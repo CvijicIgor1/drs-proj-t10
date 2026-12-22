@@ -56,6 +56,10 @@ class AdminUserQuerySchema(Schema):
         error_messages=MESSAGES,
     )
 
+    @pre_load
+    def drop_empty(self, data, **kwargs):
+        return {key: value for key, value in data.items() if value.strip()}
+
 
 class RoleRequestUserSchema(Schema):
     id = fields.Integer()

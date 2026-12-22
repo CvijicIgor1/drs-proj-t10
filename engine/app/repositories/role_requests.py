@@ -26,7 +26,7 @@ class RoleRequestRepository(BaseRepository[RoleRequest]):
         stmt = select(RoleRequest)
         if status is not None:
             stmt = stmt.where(RoleRequest.status == status)
-        stmt = stmt.order_by(RoleRequest.created_at, RoleRequest.id)
+        stmt = stmt.order_by(RoleRequest.created_at.desc(), RoleRequest.id.desc())
         return self.paginate(stmt, page, per_page)
 
     def get_for_update(self, id):
