@@ -11,12 +11,7 @@ import { AuthScene } from '@/features/auth/AuthScene'
 import { applyServerErrors } from '@/features/auth/forms'
 import { REGISTER_FIELDS, registerSchema } from '@/features/auth/schemas'
 import { useAuth } from '@/features/auth/useAuth'
-
-const GENDERS = [
-  { value: 'muski', label: 'Muški' },
-  { value: 'zenski', label: 'Ženski' },
-  { value: 'drugo', label: 'Drugo' },
-]
+import { GENDERS } from '@/features/auth/options'
 
 export function RegisterPage() {
   const { login } = useAuth()

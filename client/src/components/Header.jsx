@@ -1,9 +1,10 @@
 import { cn } from 'cn'
-import { Bell, LogOut, Menu, User, X } from 'lucide-react'
+import { Bell, LogOut, Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { UserAvatar } from '@/components/UserAvatar'
 import { useAuth } from '@/features/auth/useAuth'
 import { Logo } from './Logo'
 
@@ -104,8 +105,8 @@ export function Header({ overlay = false }) {
                 className="hidden lg:inline-flex"
               >
                 <Link to="/profil" viewTransition>
-                  <User aria-hidden="true" />
-                  Moj profil
+                  <UserAvatar user={user} size="sm" />
+                  <span className="max-w-32 truncate">{user.first_name}</span>
                 </Link>
               </Button>
               <Button

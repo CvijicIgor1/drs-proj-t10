@@ -9,6 +9,7 @@ import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NewTrailPage } from './pages/NewTrailPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ProfilePage } from './pages/ProfilePage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { TrailPage } from './pages/TrailPage'
@@ -36,7 +37,7 @@ const guestPages = [
 
 // Svaki prijavljeni korisnik.
 const userPages = [
-  { path: 'profil', element: <PlaceholderPage />, handle: { title: 'Moj profil' } },
+    { path: 'profil', element: <ProfilePage />, handle: { title: 'Moj profil' } },
   { path: 'staze', element: <TrailsPage />, handle: { title: 'Staze' } },
   { path: 'staze/:id', element: <TrailPage />, handle: { title: 'Staza' } },
   { path: 'dnevnik', element: <PlaceholderPage />, handle: { title: 'Dnevnik prelazaka' } },

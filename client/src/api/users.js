@@ -1,9 +1,26 @@
 import { client } from './client'
 import { getToken } from './token'
 
+const data = (response) => response.data
+
 /** Prijavljeni korisnik, ili null ako nema tokena. */
 export const getCurrentUser = async (options) => {
   if (!getToken()) return null
   const response = await client.get('/api/users/me', options)
   return response.data
 }
+
+/** Menjaju se samo poslata polja (docs/api.md, PATCH /api/users/me). */
+export const updateProfile = (payload) => client.patch('/api/users/me', payload).then(data)
+
+/** { current_password, new_password }; pogrešna trenutna lozinka je 422, ne 401. */
+export const changePassword = (payload) => client.put('/api/users/me/password', payload)
+
+/** Slika ide kao multipart, u polju `image`. */
+export const uploadAvatar = (file) => {
+  const body = new FormData()
+  body.append('image', file)
+  return client.put('/api/users/me/avatar', body).then(data)
+}
+
+export const removeAvatar = () => client.delete('/api/users/me/avatar')
