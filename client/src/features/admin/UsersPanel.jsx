@@ -17,6 +17,7 @@ const ROLE_OPTIONS = [
   { value: 'autor', label: 'Autor' },
   { value: 'administrator', label: 'Administrator' },
 ]
+const ROLE_LABELS = { planinar: 'Planinar', autor: 'Autor', administrator: 'Administrator' }
 
 export function UsersPanel() {
   const currentUser = useCurrentUser()
@@ -65,7 +66,7 @@ export function UsersPanel() {
             <table className="w-full min-w-180 text-left text-sm">
               <thead className="bg-muted"><tr><th className="p-3">Korisnik</th><th className="p-3">Imejl</th><th className="p-3">Uloga</th><th className="p-3">Pridružio/la se</th><th className="p-3">Radnje</th></tr></thead>
               <tbody>{data.items.map((user) => <tr key={user.id} className="border-t border-border">
-                <td className="p-3 font-semibold">{user.first_name} {user.last_name}</td><td className="p-3">{user.email}</td><td className="p-3">{user.role}</td><td className="p-3">{new Date(user.created_at).toLocaleDateString('sr-Latn')}</td>
+                <td className="p-3 font-semibold">{user.first_name} {user.last_name}</td><td className="p-3">{user.email}</td><td className="p-3">{ROLE_LABELS[user.role]}</td><td className="p-3">{new Date(user.created_at).toLocaleDateString('sr-Latn')}</td>
                 <td className="p-3">{user.id !== currentUser.id && <Button variant="destructive" size="sm" onClick={() => setDeleting(user)}>Obriši nalog</Button>}</td>
               </tr>)}</tbody>
             </table>

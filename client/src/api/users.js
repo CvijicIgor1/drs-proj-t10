@@ -26,7 +26,7 @@ export const uploadAvatar = (file) => {
 export const removeAvatar = () => client.delete('/api/users/me/avatar')
 
 export const getMyRoleRequests = (options) =>
-  client.get('/api/role-requests/me', options).then(data)
+  client.get('/api/role-requests/me', options).then(data).then((response) => response.items)
 
 export const submitRoleRequest = () => client.post('/api/role-requests').then(data)
 

@@ -19,7 +19,7 @@ export function RequestsPanel() {
   const [page, setPage] = useState(1)
   const [rejecting, setRejecting] = useState(null)
   const [reason, setReason] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busyRequestId, setBusyRequestId] = useState(null)
   const request = useCallback((options) => getAdminRoleRequests({ status, page, per_page: PER_PAGE }, options), [status, page])
   const { data, error, loading, reload } = useApi(request)
 
@@ -30,7 +30,7 @@ export function RequestsPanel() {
   })
 
   const decide = async (item, approve) => {
-    setBusy(true)
+    setBusyRequestId(item.id)
     try {
       if (approve) await approveRoleRequest(item.id)
       else await rejectRoleRequest(item.id, reason.trim())
@@ -42,7 +42,7 @@ export function RequestsPanel() {
     } catch (actionError) {
       toast.error(actionError.message)
     } finally {
-      setBusy(false)
+      setBusyRequestId(null)
     }
   }
 
@@ -65,15 +65,15 @@ export function RequestsPanel() {
                 <td className="p-3"><strong>{item.user.first_name} {item.user.last_name}</strong><br /><span className="text-muted-foreground">{item.user.email}</span>{item.rejection_reason && <p className="mt-1 max-w-80">Razlog: {item.rejection_reason}</p>}</td>
                 <td className="p-3">{new Date(item.created_at).toLocaleDateString('sr-Latn')}</td>
                 <td className="p-3">{STATUS[item.status]}</td>
-                <td className="p-3">{item.status === 'na_cekanju' && <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => decide(item, true)} loading={busy}>Odobri</Button><Button size="sm" variant="outline" onClick={() => { setRejecting(item); setReason('') }}>Odbij</Button></div>}</td>
+                <td className="p-3">{item.status === 'na_cekanju' && <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => decide(item, true)} loading={busyRequestId === item.id} disabled={busyRequestId !== null}>Odobri</Button><Button size="sm" variant="outline" disabled={busyRequestId !== null} onClick={() => { setRejecting(item); setReason('') }}>Odbij</Button></div>}</td>
               </tr>)}</tbody>
             </table>
           </div>
           <Pagination page={data.page} perPage={data.per_page} total={data.total} onPageChange={setPage} />
         </div>
       )}
-      <Modal open={Boolean(rejecting)} onClose={() => !busy && setRejecting(null)} title="Odbijanje zahteva" description="Unesite razlog koji će korisnik videti na svom profilu.">
-        <div className="grid gap-4"><TextField label="Razlog odbijanja" multiline rows={4} maxLength={1000} required value={reason} onChange={(event) => setReason(event.target.value)} /><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setRejecting(null)}>Otkaži</Button><Button variant="destructive" disabled={!reason.trim()} loading={busy} onClick={() => decide(rejecting, false)}>Odbij zahtev</Button></div></div>
+      <Modal open={Boolean(rejecting)} onClose={() => busyRequestId === null && setRejecting(null)} title="Odbijanje zahteva" description="Unesite razlog koji će korisnik videti na svom profilu.">
+        <div className="grid gap-4"><TextField label="Razlog odbijanja" multiline rows={4} maxLength={1000} required value={reason} onChange={(event) => setReason(event.target.value)} /><div className="flex justify-end gap-2"><Button variant="outline" disabled={busyRequestId !== null} onClick={() => setRejecting(null)}>Otkaži</Button><Button variant="destructive" disabled={!reason.trim()} loading={busyRequestId === rejecting?.id} onClick={() => decide(rejecting, false)}>Odbij zahtev</Button></div></div>
       </Modal>
     </section>
   )

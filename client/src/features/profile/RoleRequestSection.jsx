@@ -25,7 +25,7 @@ export function RoleRequestSection({ user }) {
   }, [latest, refreshUser, reload])
   useSocketEvent('role_request:decided', decided)
 
-  if (user.role !== 'planinar') return null
+  if (user.role !== 'planinar' && latest?.status !== 'odobren') return null
 
   const handleSubmit = async () => {
     setSending(true)
