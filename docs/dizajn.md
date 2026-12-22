@@ -133,6 +133,14 @@ obaveštenja (#22) i stranica autora (#25) nisu nacrtani. Pravi ih ovako:
 - Široka tabela na telefonu postaje lista ili se pomera unutar svog okvira
   (`overflow-x-auto`), a ne cela stranica.
 
+- Profil (#8) ima tri celine u jednoj koloni: slika profila, podaci i promena
+lozinke, svaka sa svojim dugmetom i porukom o uspehu (`toast`). Uklanjanje slike
+traži potvrdu u `Modal`-u. Posle izmene poziva se `refreshUser`, pa se ime i slika
+odmah menjaju i u zaglavlju.
+
+
+
+
 ## Telefon
 
 ![Telefon](dizajn/telefon.jpg)
@@ -145,6 +153,7 @@ obaveštenja (#22) i stranica autora (#25) nisu nacrtani. Pravi ih ovako:
 | dugme na fotografiji ili tamnoj podlozi | `ui/button`: glavno `variant="light"` (belo), sporedno `variant="glass"` (providno) |
 | polje, višeredno polje, izbor | `TextField`, `TextField multiline`, `SelectField` |
 | slika | `ImagePicker` |
+| krug sa slikom ili inicijalima | `UserAvatar` |
 | potvrda, forma u prozoru | `Modal` |
 | kratka poruka posle radnje | `toast` iz `sonner` |
 | učitavanje, nema podataka, greška | `Loading`, `EmptyState`, `ErrorMessage` |
