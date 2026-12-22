@@ -28,3 +28,19 @@ export const createTrail = (payload, image) =>
 /** Bez nove slike ostaje stara. */
 export const updateTrail = (id, payload, image) =>
   client.put(`/api/trails/${id}`, trailBody(payload, image)).then(data)
+
+/** { rating, rating_avg, rating_count }; autor ne može da oceni svoju stazu (403). */
+export const rateTrail = (id, value) =>
+  client.put(`/api/trails/${id}/rating`, { value }).then(data)
+
+/** { is_favorite, favorites_count } */
+export const setFavorite = (id, on) => {
+  const url = `/api/trails/${id}/favorite`
+  return (on ? client.put(url) : client.delete(url)).then(data)
+}
+
+/** { is_following } */
+export const setFollowing = (id, on) => {
+  const url = `/api/trails/${id}/follow`
+  return (on ? client.put(url) : client.delete(url)).then(data)
+}
