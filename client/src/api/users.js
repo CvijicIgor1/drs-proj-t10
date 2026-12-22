@@ -24,3 +24,22 @@ export const uploadAvatar = (file) => {
 }
 
 export const removeAvatar = () => client.delete('/api/users/me/avatar')
+
+export const getMyRoleRequests = (options) =>
+  client.get('/api/role-requests/me', options).then(data)
+
+export const submitRoleRequest = () => client.post('/api/role-requests').then(data)
+
+export const getAdminRoleRequests = (params, options) =>
+  client.get('/api/admin/role-requests', { ...options, params }).then(data)
+
+export const approveRoleRequest = (id) =>
+  client.post(`/api/admin/role-requests/${id}/approve`).then(data)
+
+export const rejectRoleRequest = (id, reason) =>
+  client.post(`/api/admin/role-requests/${id}/reject`, { reason }).then(data)
+
+export const getAdminUsers = (params, options) =>
+  client.get('/api/admin/users', { ...options, params }).then(data)
+
+export const deleteAdminUser = (id) => client.delete(`/api/admin/users/${id}`)
