@@ -1,0 +1,12 @@
+{% extends "emails/_base.html" %}
+{% block title %}Novi komentar na stazi {{ trail_name }}{% endblock %}
+{% block content %}
+  <h1>Novi komentar na vašoj stazi</h1>
+  <p>Zdravo, {{ author_first_name }}!</p>
+  <p>
+    Na vašoj stazi <a href="{{ trail_url }}">{{ trail_name }}</a>
+    stigao je novi komentar od korisnika {{ commenter_name }}.
+  </p>
+  <h2>{{ comment_title }}</h2>
+  <p style="white-space: pre-wrap;">{{ comment_body }}</p>
+{% endblock %}
