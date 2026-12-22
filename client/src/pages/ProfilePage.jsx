@@ -2,6 +2,7 @@ import { PageSection } from '@/components/PageSection'
 import { AvatarSection } from '@/features/profile/AvatarSection'
 import { PasswordForm } from '@/features/profile/PasswordForm'
 import { ProfileForm } from '@/features/profile/ProfileForm'
+import { RoleRequestSection } from '@/features/profile/RoleRequestSection'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 
 export function ProfilePage() {
@@ -20,6 +21,7 @@ export function ProfilePage() {
       <PageSection title="Promena lozinke">
         <PasswordForm />
       </PageSection>
+      <RoleRequestSection user={user} />
     </div>
   )
 }
