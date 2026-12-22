@@ -10,7 +10,7 @@ from ..repositories.comment_repository import CommentRepository
 from ..repositories.massif_repository import MassifRepository
 from ..repositories.rating_repository import RatingRepository
 from ..repositories.trail_repository import TrailRepository
-from ..repositories.user_trail_link_repository import FavoriteRepository
+from ..repositories.user_trail_link_repository import FavoriteRepository, FollowRepository
 from ..utils.db import transaction
 from . import storage
 
@@ -29,6 +29,7 @@ class TrailService:
         self.massifs = MassifRepository()
         self.ratings = RatingRepository()
         self.favorites = FavoriteRepository()
+        self.follows = FollowRepository()
         self.comments = CommentRepository()
 
     # --- čitanje ---
@@ -41,9 +42,12 @@ class TrailService:
         self.attach_stats(result.items)
         return result
 
-    def get(self, trail_id):
+    def get(self, trail_id, viewer=None):
+        """Staza sa statistikom. Uz `viewer` dodaje i stanje za tog korisnika (#16)."""
         trail = self._find(trail_id)
         self.attach_stats([trail])
+        if viewer is not None:
+            self.attach_viewer(trail, viewer)
         return trail
 
     def get_owned(self, user, trail_id):
@@ -61,10 +65,23 @@ class TrailService:
         ratings = self.ratings.stats_for_trails(ids)
         favorites = self.favorites.counts_for_trails(ids)
         for trail in trails:
-            average = ratings[trail.id]["average"]
-            trail.rating_avg = None if average is None else round(average, 2)
+            trail.rating_avg = self.round_average(ratings[trail.id]["average"])
             trail.rating_count = ratings[trail.id]["count"]
             trail.favorites_count = favorites[trail.id]
+
+    def attach_viewer(self, trail, user):
+        """Ocena prijavljenog korisnika i da li je staza u omiljenim i praćenim."""
+        rating = self.ratings.get_for_user(user.id, trail.id)
+        trail.viewer = {
+            "rating": None if rating is None else rating.value,
+            "is_favorite": self.favorites.is_linked(user.id, trail.id),
+            "is_following": self.follows.is_linked(user.id, trail.id),
+        }
+
+    @staticmethod
+    def round_average(average):
+        """Prosek na dve decimale, ili None dok staza nema ocena."""
+        return None if average is None else round(float(average), 2)
 
     # --- izmene ---
 
@@ -82,7 +99,7 @@ class TrailService:
             # Upis nije uspeo, pa već otpremljena slika ne pripada nijednoj stazi
             storage.delete_image(public_id)
             raise
-        return self.get(trail.id)
+        return self.get(trail.id, viewer=user)
 
     def update(self, user, trail_id, data, image=None):
         trail = self.get_owned(user, trail_id)
@@ -106,7 +123,7 @@ class TrailService:
         # Stara slika se briše tek kada je nova sigurno sačuvana (#7, tačka 4)
         if image:
             storage.delete_image(old_public_id)
-        return self.get(trail_id)
+        return self.get(trail_id, viewer=user)
 
     def delete(self, user, trail_id):
         trail = self.get_owned(user, trail_id)
