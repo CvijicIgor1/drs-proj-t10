@@ -1,11 +1,14 @@
 import { cn } from 'cn'
 import { Bell, LogOut, Menu, X } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { UserAvatar } from '@/components/UserAvatar'
+import { getAdminRoleRequests } from '@/api/users'
 import { useAuth } from '@/features/auth/useAuth'
+import { useApi } from '@/hooks/useApi'
+import { useSocketEvent } from '@/hooks/useSocketEvent'
 import { Logo } from './Logo'
 
 const STAZE = { to: '/staze', label: 'Staze', end: true }
@@ -38,11 +41,27 @@ export function Header({ overlay = false }) {
   const { key } = useLocation()
   const navigate = useNavigate()
   const { user, status, logout } = useAuth()
+  const countRequest = useCallback((options) =>
+    user?.role === 'administrator'
+      ? getAdminRoleRequests({ status: 'na_cekanju', page: 1, per_page: 1 }, options)
+      : Promise.resolve(null), [user?.role])
+  const pendingRequests = useApi(countRequest)
+  const reloadPendingRequests = pendingRequests.reload
+  useSocketEvent('role_request:new', reloadPendingRequests)
+  useEffect(() => {
+    const update = () => reloadPendingRequests()
+    window.addEventListener('role-request-updated', update)
+    return () => window.removeEventListener('role-request-updated', update)
+  }, [reloadPendingRequests])
   // Meni pamti na kojoj je adresi otvoren, pa se sam zatvara posle navigacije.
   const [openedAt, setOpenedAt] = useState(null)
   const menuOpen = openedAt === key
 
-  const links = user ? (LINKS_BY_ROLE[user.role] ?? []) : []
+  const links = user ? (LINKS_BY_ROLE[user.role] ?? []).map((link) =>
+    link.to === '/admin' && pendingRequests.data?.total
+      ? { ...link, label: `${link.label} (${pendingRequests.data.total})` }
+      : link,
+  ) : []
   const isGuest = status !== 'loading' && !user
 
   const mobileLinks = user

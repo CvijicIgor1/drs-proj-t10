@@ -53,7 +53,7 @@ Svaki repozitorijum nasleđuje `BaseRepository` (`repositories/base.py`):
 | `RatingRepository` | `rating_repository.py` | `upsert`, `get_for_user`, `stats_for_trails`, `average_for_author` |
 | `FavoriteRepository` | `user_trail_link_repository.py` | `link`, `unlink`, `is_linked`, `list_trails`, `counts_for_trails` |
 | `FollowRepository` | `user_trail_link_repository.py` | `link`, `unlink`, `is_linked`, `list_trails`, `follower_ids`, `trails_with_followers` |
-| `CommentRepository` | `comment_repository.py` | `list_for_trail`, `image_public_ids` |
+| `CommentRepository` | `comment_repository.py` | `list_for_trail`, `image_public_ids`, `image_public_ids_for_user` |
 
 `FavoriteRepository` i `FollowRepository` dele metode iz
 `UserTrailLinkRepository`, jer obe tabele imaju par (korisnik, staza) kao

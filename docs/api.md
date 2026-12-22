@@ -414,7 +414,8 @@ ka najstarijem.
 
 ### `GET /api/admin/role-requests?status=&page=&per_page=`
 
-Samo administrator. Lista zahteva sa paginacijom. `status` je opcioni filter:
+Samo administrator. Lista zahteva, od najnovijeg ka najstarijem, sa paginacijom.
+`status` je opcioni filter:
 `na_cekanju`, `odobren` ili `odbijen`. Bez filtera vraća sve zahteve.
 
 ### `POST /api/admin/role-requests/{id}/approve`
@@ -439,13 +440,15 @@ Već rešen zahtev vraća `409`, a nepostojeći `404`.
 
 Samo administrator. Lista korisnika sa paginacijom. `q` pretražuje ime, prezime
 i imejl, a `role` je opcioni filter: `planinar`, `autor` ili `administrator`.
+Prazan `q` ili `role` se ignoriše.
 
 ### `DELETE /api/admin/users/{id}`
 
 Samo administrator. Briše nalog i povezane podatke. Slike profila i staza
 zakazuju se za brisanje sa Cloudinary-ja kroz RQ nakon potvrde brisanja. HTTP
 `204`, bez tela. Administrator ne može da obriše sopstveni nalog (`409`), a
-nepostojeći korisnik vraća `404`.
+nepostojeći korisnik vraća `404`. Brišu se slike profila, staza koje je korisnik
+objavio, njegovih komentara i komentara na njegovim stazama.
 
 ## Socket.IO događaji
 

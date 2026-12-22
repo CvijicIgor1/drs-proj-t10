@@ -59,7 +59,11 @@ const hikerPages = [
 
 // Samo administratori.
 const adminPages = [
-  { path: 'admin', element: <PlaceholderPage />, handle: { title: 'Administracija' } },
+  {
+    path: 'admin',
+    lazy: async () => ({ Component: (await import('./pages/AdminPage')).AdminPage }),
+    handle: { title: 'Administracija' },
+  },
 ]
 
 const pages = [

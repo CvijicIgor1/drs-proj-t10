@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import joinedload
 
 from app.models import Comment
@@ -22,5 +22,17 @@ class CommentRepository(BaseRepository[Comment]):
         """public_id svih slika u komentarima staze, za brisanje sa Cloudinary-ja."""
         stmt = select(Comment.image_public_id).where(
             Comment.trail_id == trail_id, Comment.image_public_id.is_not(None)
+        )
+        return list(self.session.execute(stmt).scalars())
+
+    def image_public_ids_for_user(self, user_id):
+        """Slike komentara korisnika i komentara na njegovim stazama."""
+        stmt = (
+            select(Comment.image_public_id)
+            .join(Comment.trail)
+            .where(
+                or_(Comment.user_id == user_id, Comment.trail.has(author_id=user_id)),
+                Comment.image_public_id.is_not(None),
+            )
         )
         return list(self.session.execute(stmt).scalars())
