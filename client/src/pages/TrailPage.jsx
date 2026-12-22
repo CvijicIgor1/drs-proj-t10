@@ -7,6 +7,7 @@ import { ErrorMessage } from '@/components/ErrorMessage'
 import { Loading } from '@/components/Loading'
 import { PageSection } from '@/components/PageSection'
 import { Button } from '@/components/ui/button'
+import { TrailComments } from '@/features/comments/TrailComments'
 import { TrailEquipment, TrailFlags, TrailRecommendations } from '@/features/trails/TrailInfo'
 import { TrailOwnerActions } from '@/features/trails/TrailOwnerActions'
 import { TrailPhoto } from '@/features/trails/TrailPhoto'
@@ -14,6 +15,8 @@ import { TrailRating } from '@/features/trails/TrailRating'
 import { TrailStats } from '@/features/trails/TrailStats'
 import { TrailSteps } from '@/features/trails/TrailSteps'
 import { TrailTypeBadge } from '@/features/trails/TrailTypeBadge'
+import { TrailViewerCard } from '@/features/trails/TrailViewerCard'
+import { useTrailViewer } from '@/features/trails/useTrailViewer'
 import { useApi } from '@/hooks/useApi'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { usePageTitle } from '@/hooks/usePageTitle'
@@ -78,6 +81,10 @@ function TrailNotFound() {
 
 function TrailContent({ trail }) {
   const user = useCurrentUser()
+  const viewer = useTrailViewer(trail)
+  const isOwner = user?.id === trail.author.id
+  // Administrator ne ocenjuje, ne dodaje u omiljene, ne prati i ne komentariše.
+  const isAdmin = user?.role === 'administrator'
 
   return (
     <>
@@ -85,9 +92,9 @@ function TrailContent({ trail }) {
         <div className="min-w-0">
           <TrailTypeBadge type={trail.trail_type} className="inline-block" />
           <h1 className="mt-3">{trail.name}</h1>
-          <TrailSummary trail={trail} />
+          <TrailSummary trail={trail} rating={viewer.rating} favorite={viewer.favorite} />
         </div>
-        {user?.id === trail.author.id && <TrailOwnerActions trail={trail} />}
+        {isOwner && <TrailOwnerActions trail={trail} />}
       </header>
 
       <div className="mt-8">
@@ -95,7 +102,7 @@ function TrailContent({ trail }) {
       </div>
 
       <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        {/* Nove celine (#18 komentari, #21 prelasci, #28 uslovi na vrhu) idu ovde,
+        {/* Nove celine (#21 prelasci, #28 uslovi na vrhu) idu ovde,
             svaka u svom PageSection i sa svojim učitavanjem. */}
         <div className="grid grid-cols-1 gap-12">
           <PageSection title="Deonice">
@@ -107,9 +114,12 @@ function TrailContent({ trail }) {
           <PageSection title="Dobro je znati">
             <TrailFlags trail={trail} />
           </PageSection>
+          <PageSection title="Komentari">
+            <TrailComments trailId={trail.id} canComment={!isAdmin} />
+          </PageSection>
         </div>
-        {/* Omiljene, praćenje i ocena (#18) idu iznad preporuka. */}
         <aside className="grid gap-6">
+          {!isAdmin && <TrailViewerCard viewer={viewer} isOwner={isOwner} />}
           <TrailRecommendations trail={trail} />
         </aside>
       </div>
@@ -117,12 +127,15 @@ function TrailContent({ trail }) {
   )
 }
 
-function TrailSummary({ trail }) {
-  const { author, rating_count: ratings, favorites_count: favorites } = trail
+/** `rating` i `favorite` su trenutno stanje iz useTrailViewer, pa se menjaju odmah. */
+function TrailSummary({ trail, rating, favorite }) {
+  const { author } = trail
+  const { rating_count: ratings } = rating
+  const { favorites_count: favorites } = favorite
 
   return (
     <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-      <TrailRating average={trail.rating_avg} className="text-base" />
+      <TrailRating average={rating.rating_avg} className="text-base" />
       {ratings > 0 && <span>{plural(ratings, 'ocena', 'ocene', 'ocena')}</span>}
       <span>· {trail.massif.name}</span>
       <span>

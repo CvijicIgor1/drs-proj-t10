@@ -10,13 +10,14 @@ import { Logo } from './Logo'
 
 const STAZE = { to: '/staze', label: 'Staze', end: true }
 const DNEVNIK = { to: '/dnevnik', label: 'Dnevnik' }
+const MOJE_STAZE = { to: '/moje-staze', label: 'Moje staze' }
 
 // Navigacija zavisi od uloge. Neprijavljen korisnik nema glavnih veza.
 const LINKS_BY_ROLE = {
-  planinar: [STAZE, DNEVNIK],
+  planinar: [STAZE, MOJE_STAZE, DNEVNIK],
   autor: [
     STAZE,
-    { to: '/moje-staze', label: 'Moje staze' },
+    MOJE_STAZE,
     DNEVNIK,
     { to: '/staze/nova', label: 'Dodaj stazu' },
   ],

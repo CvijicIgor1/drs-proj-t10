@@ -7,8 +7,17 @@ import { IMAGE_TYPES, validateImage } from '@/utils/image'
 /**
  * Izbor slike sa pregledom. `value` je File ili null, a `currentUrl` slika
  * koja je već sačuvana na serveru. `error` je poruka sa servera ili iz forme.
+ * Sa `compact` se prazno polje za pregled ne prikazuje dok slika nije izabrana.
  */
-export function ImagePicker({ label = 'Slika', value, onChange, currentUrl, error, disabled }) {
+export function ImagePicker({
+  label = 'Slika',
+  value,
+  onChange,
+  currentUrl,
+  error,
+  disabled,
+  compact = false,
+}) {
   const id = useId()
   const inputRef = useRef(null)
   const previewRef = useRef(null)
@@ -51,15 +60,17 @@ export function ImagePicker({ label = 'Slika', value, onChange, currentUrl, erro
       <FieldTitle id={`${id}-label`} className="text-base font-bold">
         {label}
       </FieldTitle>
-      <div className="grid aspect-4/3 max-w-90 place-items-center overflow-hidden rounded-lg bg-muted text-primary">
-        {value ? (
-          <img key="selected" ref={previewRef} alt="Pregled izabrane slike" className={imageClass} />
-        ) : currentUrl ? (
-          <img key="current" src={currentUrl} alt="Trenutna slika" className={imageClass} />
-        ) : (
-          <Image aria-hidden="true" className="size-10" />
-        )}
-      </div>
+      {(!compact || value || currentUrl) && (
+        <div className="grid aspect-4/3 max-w-90 place-items-center overflow-hidden rounded-lg bg-muted text-primary">
+          {value ? (
+            <img key="selected" ref={previewRef} alt="Pregled izabrane slike" className={imageClass} />
+          ) : currentUrl ? (
+            <img key="current" src={currentUrl} alt="Trenutna slika" className={imageClass} />
+          ) : (
+            <Image aria-hidden="true" className="size-10" />
+          )}
+        </div>
+      )}
       <input
         ref={inputRef}
         type="file"
