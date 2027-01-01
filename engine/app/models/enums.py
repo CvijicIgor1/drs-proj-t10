@@ -37,3 +37,18 @@ class TimeOfDay(StrEnum):
     PREPODNE = "prepodne"
     POPODNE = "popodne"
     VECE = "vece"
+
+
+# --- Paket C: dnevnik prelazaka i obaveštenja ---
+
+class Weather(StrEnum):
+    SUNCANO = "suncano"
+    OBLACNO = "oblacno"
+    KISA = "kisa"
+    SNEG = "sneg"
+    MAGLA = "magla"
+
+
+class NotificationType(StrEnum):
+    NOVI_PRELAZAK = "novi_prelazak"
+    NEVREME = "nevreme"

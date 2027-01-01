@@ -14,7 +14,7 @@ MIGRATIONS_DIR = str(Path(__file__).resolve().parents[1] / "migrations")
 
 TABLES = {
     "users", "role_requests", "massifs", "trails", "trail_steps",
-    "ratings", "favorites", "follows", "comments",
+    "ratings", "favorites", "follows", "comments", "hike_logs", "notifications",
 }
 
 
@@ -97,3 +97,19 @@ def test_check_constraints_match_models(migration_app):
     db.metadata.create_all(db.engine, tables=[db.metadata.tables[t] for t in TABLES])
 
     assert from_migration == names()
+
+
+def test_journal_migration_keeps_existing_data(migration_app):
+    """Migracija dnevnika (#42) dodaje dve tabele na postojeću bazu i ne dira ostale podatke."""
+    upgrade(directory=MIGRATIONS_DIR, revision="4318db30c97b")
+    with db.engine.begin() as connection:
+        connection.execute(text("INSERT INTO massifs (name) VALUES ('Probni masiv')"))
+    assert _tables() == TABLES - {"hike_logs", "notifications"}
+
+    upgrade(directory=MIGRATIONS_DIR)
+    assert _tables() == TABLES
+    assert _massif_count() == 13
+
+    downgrade(directory=MIGRATIONS_DIR, revision="4318db30c97b")
+    assert _tables() == TABLES - {"hike_logs", "notifications"}
+    assert _massif_count() == 13
