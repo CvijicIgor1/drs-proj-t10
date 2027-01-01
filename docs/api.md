@@ -305,6 +305,44 @@ zajedno sa slikama staze i komentara. Dozvoljeno samo autoru koji ju je objavio.
 
 Uspeh, HTTP `204`, bez tela. Greške: `403` i `404`.
 
+## Vremenska prognoza
+
+### `GET /api/trails/<id>/weather`
+
+Traži prijavu. Trenutni uslovi i prognoza za naredna tri dana za najvišu tačku
+staze (`peak_lat`, `peak_lon`), sa Open-Meteo. Klijent nikada ne poziva
+Open-Meteo direktno.
+
+Ako staza postoji, odgovor je uvek HTTP `200`, i kada vremenski API nije
+dostupan. Nepostojeća staza vraća `404`.
+
+```json
+{
+  "status": "ok",
+  "fetched_at": "2027-01-10T12:00:00Z",
+  "current": {"temperature_c": -9.2, "wind_kmh": 8.7, "precipitation_mm": 0, "visibility_m": 66820, "weather_code": 2},
+  "daily": [{"date": "2027-01-11", "temp_min_c": -7.5, "temp_max_c": -5.3, "precipitation_mm": 1.2, "wind_max_kmh": 18.8, "weather_code": 77}]
+}
+```
+
+| `status` | Značenje |
+| --- | --- |
+| `ok` | Sveži podaci ili keš mlađi od 30 minuta |
+| `stale` | API nije odgovorio, pa je vraćena rezervna kopija (najviše 6 sati stara) |
+| `unavailable` | Nema podataka: `fetched_at` i `current` su `null`, a `daily` je prazna lista |
+
+`fetched_at` je vreme kada su podaci stvarno preuzeti sa API-ja, pa uz `stale`
+pokazuje koliko su stari. `daily` ima tačno tri dana, počev od sutrašnjeg.
+`weather_code` je WMO kod koji vraća Open-Meteo.
+
+Keš: ključ `weather:{lat}:{lon}` sa koordinatama zaokruženim na dve decimale i
+TTL-om 30 minuta, i rezervna kopija `weather:backup:{lat}:{lon}` sa TTL-om 6
+sati. API-ju se šalju tačne koordinate. Izmena koordinata vrha briše keš za
+staro i novo mesto. Trajanje keša i timeout (3 s za povezivanje, 5 s za odgovor)
+podešavaju se u `.env` (`WEATHER_*`). Worker (#29) koristi istu funkciju
+`get_forecast(lat, lon)` iz `services/weather.py`, koja vraća i satnu prognozu
+za naredna 24 sata (`hourly`).
+
 ## Ocene, omiljene staze i praćenje
 
 Sve rute u ovom delu su dozvoljene planinaru i autoru. Administrator dobija
