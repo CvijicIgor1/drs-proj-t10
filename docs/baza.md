@@ -217,7 +217,10 @@ docker compose exec engine flask --app app seed
 
 Komanda upisuje administratora, dva autora, dva planinara i tri staze sa
 deonicama, ocenama, omiljenim, praćenjima i komentarima, i po jedan zahtev za
-ulogu na čekanju i odbijen. Na kraju ispisuje naloge i rezultate nekoliko upita.
+ulogu na čekanju i odbijen. Dodaje i deset prelazaka u dnevnik i tri obaveštenja
+pratiocima staza, tako da se vide rekord (i slučaj istog vremena na Crvenom čotu),
+najviši osvojeni vrh na tuđoj stazi i najposećeniji masiv. Na kraju ispisuje
+naloge i rezultate nekoliko upita.
 Može da se pokrene više puta: dodaje samo ono što nedostaje i ne menja
 postojeće naloge, staze i ocene.
 

@@ -6,10 +6,12 @@ se upisuje samo ako ne postoji, zato komanda može da se pokrene više puta.
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
-from .models import Comment, Massif, RoleRequest, Trail, User
-from .models.enums import Difficulty, Season, TimeOfDay, TrailType
+from .models import Comment, HikeLog, Massif, Notification, RoleRequest, Trail, User
+from .models.enums import Difficulty, NotificationType, Season, TimeOfDay, TrailType, Weather
 from .models.users import Gender, Role, RoleRequestStatus
 from .repositories.comment_repository import CommentRepository
+from .repositories.hike_log_repository import HikeLogRepository
+from .repositories.notification_repository import NotificationRepository
 from .repositories.massif_repository import MassifRepository
 from .repositories.rating_repository import RatingRepository
 from .repositories.role_requests import RoleRequestRepository
@@ -163,6 +165,35 @@ COMMENTS = [
 ]
 
 
+# Dnevnik prelazaka (#42): (ko, staza, datum, trajanje u minutima, km, vreme)
+# - Rekord Midžora je Nikolin (340 min), a Jelena je Midžor prešla dva puta.
+# - Na Crvenom čotu Nikola i Milica imaju isto vreme, pa je rekord Miličin (raniji datum).
+# - Stefan je objavio Šiljak (1565 m), a najviši osvojeni vrh mu je tuđi Midžor (2169 m).
+# - Najposećeniji masiv je Stara planina (4 prelaska).
+HIKE_LOGS = [
+    (JELENA, MIDZOR, date(2026, 8, 14), 375, "14.50", Weather.SUNCANO),
+    (JELENA, MIDZOR, date(2026, 10, 11), 350, "14.50", Weather.MAGLA),
+    (NIKOLA, MIDZOR, date(2026, 9, 6), 340, "14.50", Weather.OBLACNO),
+    (STEFAN, MIDZOR, date(2026, 7, 19), 360, "14.80", Weather.SUNCANO),
+    (JELENA, CRVENI_COT, date(2026, 5, 10), 160, "8.20", Weather.KISA),
+    (NIKOLA, CRVENI_COT, date(2026, 10, 3), 150, "8.20", Weather.MAGLA),
+    (MILICA, CRVENI_COT, date(2026, 4, 20), 150, "8.00", Weather.SUNCANO),
+    (MILICA, SILJAK, date(2026, 6, 21), 320, "11.00", Weather.SUNCANO),
+    (NIKOLA, SILJAK, date(2026, 9, 27), 345, "11.00", Weather.OBLACNO),
+    (JELENA, SILJAK, date(2026, 11, 15), 380, "11.20", Weather.SNEG),
+]
+
+# Obaveštenja pratiocima staza (#20 i #29 ih prave same): (kome, staza, tip, poruka, pročitano)
+NOTIFICATIONS = [
+    (JELENA, MIDZOR, NotificationType.NOVI_PRELAZAK,
+     f"Nikola Pavić je zabeležio prelazak staze „{MIDZOR}“ za 5 h 40 min.", False),
+    (NIKOLA, MIDZOR, NotificationType.NOVI_PRELAZAK,
+     f"Jelena Savić je zabeležila prelazak staze „{MIDZOR}“ za 5 h 50 min.", False),
+    (NIKOLA, SILJAK, NotificationType.NEVREME,
+     f"Upozorenje o nevremenu na stazi „{SILJAK}“: udari vetra do 70 km/h.", True),
+]
+
+
 def seed_database(password):
     """Upisuje sve probne podatke u jednoj transakciji: ili sve ili ništa."""
     with transaction():
@@ -170,6 +201,8 @@ def seed_database(password):
         _add_role_requests(users)
         trails = _add_trails(users)
         _add_interactions(users, trails)
+        _add_hike_logs(users, trails)
+        _add_notifications(users, trails)
 
 
 def _add_users(password):
@@ -243,6 +276,29 @@ def _add_interactions(users, trails):
             comments.add(Comment(user=user, trail=trail, title=title, body=body))
 
 
+def _add_hike_logs(users, trails):
+    repo = HikeLogRepository()
+    for email, name, hiked_on, duration_min, distance_km, weather in HIKE_LOGS:
+        user, trail = users[email], trails[name]
+        existing = repo.list_for_user(user.id, per_page=100).items
+        if not any(log.trail_id == trail.id and log.hiked_on == hiked_on for log in existing):
+            repo.add(HikeLog(
+                user=user, trail=trail, hiked_on=hiked_on, duration_min=duration_min,
+                distance_km=Decimal(distance_km), weather=weather,
+            ))
+
+
+def _add_notifications(users, trails):
+    repo = NotificationRepository()
+    for email, name, type, message, is_read in NOTIFICATIONS:
+        user = users[email]
+        existing = repo.list_for_user(user.id, per_page=100).items
+        if not any(n.message == message for n in existing):
+            repo.add(Notification(
+                user=user, trail=trails[name], type=type, message=message, is_read=is_read,
+            ))
+
+
 def report_lines():
     """Rezultati nekoliko upita, da se vidi da repozitorijumi rade."""
     users, role_requests = UserRepository(), RoleRequestRepository()
@@ -277,6 +333,40 @@ def report_lines():
     for author in users.search(role=Role.AUTOR).items:
         average = _average(ratings.average_for_author(author.id))
         yield f"  {author.first_name} {author.last_name}: {average}"
+
+    logs, notifications = HikeLogRepository(), NotificationRepository()
+    yield "Rekordi staza:"
+    for trail in found.items:
+        record = logs.record_for_trail(trail.id)
+        total = logs.list_for_trail(trail.id).total
+        if record is None:
+            yield f"  {trail.name}: nema prelazaka"
+        else:
+            yield (
+                f"  {trail.name}: {_duration(record.duration_min)} "
+                f"({record.user.first_name}, {record.hiked_on:%d.%m.%Y.}), prelazaka {total}"
+            )
+
+    yield "Najviši osvojeni vrh:"
+    for user in users.search(per_page=100).items:
+        peak = logs.highest_peak_for_user(user.id)
+        if peak is not None:
+            yield f"  {user.first_name}: {peak.name} ({peak.peak_elevation_m} m)"
+
+    visited = logs.most_visited_massif()
+    if visited is not None:
+        massif, visits = visited
+        yield f"Najposećeniji masiv: {massif.name}, prelazaka {visits}"
+
+    yield "Nepročitana obaveštenja:"
+    for user in users.search(per_page=100).items:
+        unread = notifications.unread_count(user.id)
+        if unread:
+            yield f"  {user.first_name}: {unread}"
+
+
+def _duration(minutes):
+    return f"{minutes // 60} h {minutes % 60} min"
 
 
 def _average(value):

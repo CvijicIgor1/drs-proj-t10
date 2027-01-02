@@ -11,7 +11,7 @@ from app.utils.db import transaction
 
 TABLES = {
     "users", "role_requests", "massifs", "trails", "trail_steps",
-    "ratings", "favorites", "follows", "comments",
+    "ratings", "favorites", "follows", "comments", "hike_logs", "notifications",
 }
 
 
@@ -40,6 +40,21 @@ def test_seed_fills_all_tables_and_prints_results(app, session):
     assert "ocena 4.67 od 3 ocena, omiljena 2, prati 2, komentara 2" in output
     assert "Pretraga „laka“: Kružna staza preko Crvenog čota" in output
     assert "Milica Jović: 4.20" in output
+
+
+def test_seed_fills_journal_and_notifications(app, session):
+    output = run_seed(app)
+
+    counts = row_counts(session)
+    assert (counts["hike_logs"], counts["notifications"]) == (10, 3)
+    # Rekord: najkraće vreme, a pri istom vremenu raniji datum (Crveni čot)
+    assert "Uspon na Midžor sa Babinog zuba: 5 h 40 min (Nikola, 06.09.2026.), prelazaka 4" in output
+    assert "Kružna staza preko Crvenog čota: 2 h 30 min (Milica, 20.04.2026.), prelazaka 3" in output
+    # Najviši vrh se računa iz dnevnika: Stefan je objavio Šiljak, a prešao Midžor
+    assert "Stefan: Uspon na Midžor sa Babinog zuba (2169 m)" in output
+    assert "Milica: Grebenom Rtnja do Šiljka (1565 m)" in output
+    assert "Najposećeniji masiv: Stara planina, prelazaka 4" in output
+    assert "Jelena: 1" in output and "Nikola: 1" in output
 
 
 def test_seed_can_be_repeated_without_duplicates(app, session):
