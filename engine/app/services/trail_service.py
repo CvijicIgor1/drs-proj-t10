@@ -12,7 +12,7 @@ from ..repositories.rating_repository import RatingRepository
 from ..repositories.trail_repository import TrailRepository
 from ..repositories.user_trail_link_repository import FavoriteRepository, FollowRepository
 from ..utils.db import transaction
-from . import storage
+from . import storage, weather
 
 # Polja koja se prepisuju iz validiranih podataka u model (deonice idu posebno)
 _TRAIL_FIELDS = (
@@ -58,6 +58,13 @@ class TrailService:
                 "message": "Stazu može da menja samo autor koji ju je objavio.",
             })
         return trail
+
+    def forecast(self, trail_id):
+        """Prognoza za najvišu tačku staze. Nedostupan API ne menja status odgovora (#26)."""
+        trail = self.trails.get(trail_id)
+        if trail is None:
+            abort(404, description={"message": "Staza ne postoji."})
+        return weather.get_forecast(trail.peak_lat, trail.peak_lon)
 
     def attach_stats(self, trails):
         """Dodaje stazama prosek, broj ocena i broj omiljenih, jednim upitom po tabeli."""
@@ -106,6 +113,7 @@ class TrailService:
         self._check_massif(data["massif_id"])
 
         old_public_id = trail.image_public_id
+        old_peak = (trail.peak_lat, trail.peak_lon)
         new_url = new_public_id = None
         if image:
             new_url, new_public_id = storage.upload_image(image, storage.TRAILS_FOLDER)
@@ -123,6 +131,10 @@ class TrailService:
         # Stara slika se briše tek kada je nova sigurno sačuvana (#7, tačka 4)
         if image:
             storage.delete_image(old_public_id)
+        # Druge koordinate vrha: keš prognoze za staro i novo mesto više ne važi (#26)
+        new_peak = (trail.peak_lat, trail.peak_lon)
+        if new_peak != old_peak:
+            weather.invalidate(old_peak, new_peak)
         return self.get(trail_id, viewer=user)
 
     def delete(self, user, trail_id):

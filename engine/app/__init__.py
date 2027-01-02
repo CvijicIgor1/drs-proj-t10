@@ -18,6 +18,9 @@ def create_app(overrides=None):
     if overrides is not None:
         app.config.update(overrides)
 
+    # Logovi iz app.* (npr. poziv vremenskog API-ja ili keš) idu kroz app.logger.
+    app.logger.setLevel(app.config["LOG_LEVEL"])
+
     for key in ("SECRET_KEY", "JWT_SECRET_KEY"):
         value = app.config.get(key)
         if not isinstance(value, str) or not value.strip():

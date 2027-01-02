@@ -1,4 +1,5 @@
-"""Rute za masive i staze (#13), ocene, omiljene i praćenje (#16), komentare (#17).
+"""Rute za masive i staze (#13), ocene, omiljene i praćenje (#16), komentare (#17)
+i prognozu (#26).
 
 Samo HTTP: čitanje zahteva, servis, status kod.
 """
@@ -14,6 +15,7 @@ from ..schemas.trail import (
     TrailListItemSchema,
     TrailQuerySchema,
 )
+from ..schemas.weather import WeatherSchema
 from ..services.comment_service import CommentService
 from ..services.trail_interaction_service import TrailInteractionService
 from ..services.trail_service import TrailService
@@ -44,6 +46,13 @@ def list_trails():
 def get_trail(trail_id):
     trail = TrailService().get(trail_id, viewer=current_user)
     return jsonify(TrailDetailSchema().dump(trail))
+
+
+@trails_bp.get("/trails/<int:trail_id>/weather")
+@jwt_required()
+def trail_weather(trail_id):
+    forecast = TrailService().forecast(trail_id)
+    return jsonify(WeatherSchema().dump(forecast))
 
 
 @trails_bp.post("/trails")
