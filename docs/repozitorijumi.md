@@ -54,6 +54,18 @@ Svaki repozitorijum nasleđuje `BaseRepository` (`repositories/base.py`):
 | `FavoriteRepository` | `user_trail_link_repository.py` | `link`, `unlink`, `is_linked`, `list_trails`, `counts_for_trails` |
 | `FollowRepository` | `user_trail_link_repository.py` | `link`, `unlink`, `is_linked`, `list_trails`, `follower_ids`, `trails_with_followers` |
 | `CommentRepository` | `comment_repository.py` | `list_for_trail`, `image_public_ids`, `image_public_ids_for_user` |
+| `HikeLogRepository` | `hike_log_repository.py` | `list_for_trail`, `list_for_user`, `record_for_trail`, `highest_peak_for_user`, `most_visited_massif`, `image_public_ids_for_trail`, `image_public_ids_for_user` |
+| `NotificationRepository` | `notification_repository.py` | `create_many` (jedan upit), `list_for_user`, `unread_count`, `get_for_user`, `mark_all_read` |
+
+Pravila za dnevnik i obaveštenja (#42):
+
+- `record_for_trail` je zapis sa najkraćim trajanjem, a pri istom vremenu onaj sa
+  ranijim datumom. Računa se upitom, pa je tačan i posle izmene ili brisanja.
+- `highest_peak_for_user` traži najviši vrh među stazama koje je korisnik
+  **zabeležio** u dnevniku, a ne među onima koje je objavio.
+- `most_visited_massif` vraća `(masiv, broj prelazaka)`; pri istom broju
+  odlučuje naziv masiva.
+- `get_for_user` vraća `None` i za tuđe obaveštenje, kao da ne postoji.
 
 `FavoriteRepository` i `FollowRepository` dele metode iz
 `UserTrailLinkRepository`, jer obe tabele imaju par (korisnik, staza) kao
