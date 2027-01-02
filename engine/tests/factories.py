@@ -4,6 +4,7 @@ from itertools import count
 
 from app.models import Massif, Trail, TrailStep
 from app.models import Comment, Rating, Favorite, Follow
+from app.models import HikeLog, Notification
 from app.models.users import Gender, RoleRequest, User
 from tests.models import RepositoryItem
 
@@ -88,3 +89,27 @@ def make_comment(user, trail, **overrides):
     data = dict(user=user, trail=trail, title="Odlična staza", body="Lepo obeležena.")
     data.update(overrides)
     return Comment(**data)
+
+
+def make_hike_log(user, trail, **overrides):
+    data = dict(
+        user=user,
+        trail=trail,
+        hiked_on=date(2026, 9, 12),
+        duration_min=270,
+        distance_km=Decimal("12.5"),
+        weather="suncano",
+    )
+    data.update(overrides)
+    return HikeLog(**data)
+
+
+def make_notification(user, trail=None, **overrides):
+    data = dict(
+        user=user,
+        trail=trail,
+        type="novi_prelazak",
+        message="Novi prelazak na stazi Midžor.",
+    )
+    data.update(overrides)
+    return Notification(**data)

@@ -1,8 +1,9 @@
 # Baza i migracije
 
 Šemu baze pravi Flask-Migrate (Alembic). Migracije su u
-`engine/migrations/versions/`. Početna migracija pravi svih devet tabela i
-upisuje početnu listu masiva.
+`engine/migrations/versions/`. Početna migracija pravi devet tabela i
+upisuje početnu listu masiva. Druga migracija (#42) dodaje tabele dnevnika
+prelazaka i obaveštenja.
 
 ## Automatsko pokretanje
 
@@ -53,6 +54,10 @@ erDiagram
     trails ||--o{ follows : "praćena"
     users ||--o{ comments : "piše"
     trails ||--o{ comments : "ima"
+    users ||--o{ hike_logs : "beleži"
+    trails ||--o{ hike_logs : "pređena"
+    users ||--o{ notifications : "dobija"
+    trails |o--o{ notifications : "o stazi"
 
     users {
         int id PK
@@ -146,6 +151,28 @@ erDiagram
         varchar image_public_id "NULL"
         timestamptz created_at
     }
+    hike_logs {
+        int id PK
+        int trail_id FK
+        int user_id FK
+        date hiked_on
+        int duration_min "veće od 0"
+        numeric distance_km "veće od 0"
+        varchar weather "enum"
+        varchar image_url "NULL"
+        varchar image_public_id "NULL"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    notifications {
+        int id PK
+        int user_id FK
+        int trail_id FK "NULL"
+        varchar type "enum"
+        varchar message
+        boolean is_read "podrazumevano false"
+        timestamptz created_at
+    }
 ```
 
 Kolone bez oznake `NULL` su obavezne. Ako menjaš model, uz migraciju izmeni i
@@ -164,6 +191,8 @@ ovaj dijagram.
 | `favorites` | Omiljene staze | Primarni ključ je par (`user_id`, `trail_id`) |
 | `follows` | Praćenje staza zbog obaveštenja | Primarni ključ je par (`user_id`, `trail_id`) |
 | `comments` | Komentare na stazama | Slika je opciona |
+| `hike_logs` | Dnevnik prelazaka | Trajanje i distanca su veći od 0, a isti korisnik može više puta da zabeleži istu stazu; da datum nije u budućnosti proverava servis |
+| `notifications` | Obaveštenja o novom prelasku i nevremenu | Poruka sadrži naziv staze, jer obaveštenje ostaje i kad se staza obriše |
 
 Enum kolone su tekst sa `CHECK` ograničenjem, a ne PostgreSQL enum tip.
 
@@ -173,9 +202,9 @@ Ova pravila sprovodi baza (`ON DELETE`), pa važe i kad se red obriše van aplik
 
 | Briše se | Posledica |
 | --- | --- |
-| Korisnik | Brišu se njegove staze, zahtevi za ulogu, ocene, omiljene, praćenja i komentari (`CASCADE`) |
+| Korisnik | Brišu se njegove staze, zahtevi za ulogu, ocene, omiljene, praćenja, komentari, prelasci i obaveštenja (`CASCADE`) |
 | Administrator koji je odlučio o zahtevu | Zahtev ostaje, a `decided_by` postaje `NULL` (`SET NULL`) |
-| Staza | Brišu se njene deonice, ocene, omiljene, praćenja i komentari (`CASCADE`) |
+| Staza | Brišu se njene deonice, ocene, omiljene, praćenja, komentari i prelasci (`CASCADE`), a obaveštenja ostaju sa `trail_id` `NULL` (`SET NULL`) |
 | Masiv | Brisanje nije moguće dok postoji staza u tom masivu |
 
 Baza ne briše slike sa Cloudinary-ja. To radi servis, pomoću `image_public_id`.
